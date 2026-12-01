@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "outDir": "./dist",
+    "noEmit": false,
+    "rootDir": ".",
+    "types": ["bun", "node"],
+    "skipLibCheck": true,
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@opentui/core": ["../core/dist"],
+      "@opentui/core/*": ["../core/dist/*"]
+    }
+  },
+  "include": [
+    "index.ts",
+    "components.ts",
+    "src/**/*",
+    "scripts/ember-plugin.ts",
+    "scripts/ember-transform.ts",
+    "scripts/node-loader.ts",
+    "scripts/runtime-plugin-support.ts",
+    "scripts/runtime-plugin-support-configure.ts"
+  ],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.test.gts",
+    "**/*.test.gjs",
+    "**/*.spec.ts",
+    "dist/**/*",
+    "examples/**/*",
+    "node_modules/**/*",
+    "../core/**/*",
+    "scripts/build.ts",
+    "scripts/preload.ts",
+    "scripts/test-node.ts",
+    "scripts/test-packed-consumer.ts"
+  ]
+}
