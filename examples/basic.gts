@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
 import type Owner from "@ember/owner"
 import { bold, createCliRenderer, fg, italic, t, TextAttributes } from "@opentui/core"
-import { Box, createRoot, Input, Text, useKeyboard, useRenderer } from "@opentui/ember"
+import { Box, createRoot, Input, on, Text, useKeyboard, useRenderer } from "@opentui/ember"
 
 export class App extends Component {
   @tracked username = ""
@@ -72,20 +72,20 @@ export class App extends Component {
       <Box @title="Username" @style={{hash border=true width=40 height=3 marginTop=1}}>
         <Input
           @placeholder="Enter your username..."
-          @onInput={{this.handleUsernameChange}}
-          @onSubmit={{this.handleSubmit}}
           @focused={{this.isUsernameFocused}}
           @style={{hash focusedBackgroundColor="#000000"}}
+          {{on "input" this.handleUsernameChange}}
+          {{on "enter" this.handleSubmit}}
         />
       </Box>
 
       <Box @title="Password" @style={{hash border=true width=40 height=3 marginTop=1 marginBottom=1}}>
         <Input
           @placeholder="Enter your password..."
-          @onInput={{this.handlePasswordChange}}
-          @onSubmit={{this.handleSubmit}}
           @focused={{this.isPasswordFocused}}
           @style={{hash focusedBackgroundColor="#000000"}}
+          {{on "input" this.handlePasswordChange}}
+          {{on "enter" this.handleSubmit}}
         />
       </Box>
 

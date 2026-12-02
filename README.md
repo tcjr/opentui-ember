@@ -161,7 +161,7 @@ All lifecycle/input hooks accept a destroyable owner/component instance (`this`)
 - `useTerminalDimensions(this)` — Returns tracked reactive `{ width, height }`.
 - `onAnimationTick(this, fpsOrGetter, callback, options?)` / `useAnimationTick(...)` — Reactive animation tick bound to the renderer clock (`undefined` pauses).
 - `useTimeline(this, options?)`
-- Template modifiers for template-only components: `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
+- Template modifiers for template-only components: `{{on event handler}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
 
 ### Plugin Slots & Scrollback
 

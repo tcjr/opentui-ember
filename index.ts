@@ -72,6 +72,7 @@ export {
 
 // Hooks & template modifiers
 export {
+  on,
   onAnimationTick,
   onBlur,
   onFocus,
@@ -89,11 +90,23 @@ export {
   useSelectionHandler,
   useTerminalDimensions,
   useTimeline,
+  type EditBufferRenderableEventMap,
+  type InputRenderableEventMap,
   type OnKeyModifier,
   type OnKeyModifierOptions,
+  type OnModifierOptions,
   type OnResizeHookAndModifier,
   type OnResizeModifierOptions,
+  type OpenTUIEventHandler,
+  type OpenTUIEventMapForElement,
+  type OpenTUIEventMapForRenderable,
+  type OpenTUIEventName,
+  type OpenTUIOnModifier,
   type RefModifier,
+  type RenderableEventMap,
+  type SelectRenderableEventMap,
+  type TabSelectRenderableEventMap,
+  type TextBufferRenderableEventMap,
   type TerminalDimensions,
   type UseKeyboardOptions,
 } from "./src/hooks/index.js"

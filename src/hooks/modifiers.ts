@@ -1,8 +1,21 @@
-import { capabilities, setModifierManager } from "@ember/modifier"
+import { capabilities, on as emberOn, setModifierManager } from "@ember/modifier"
 import type { Arguments, ModifierManager } from "@glimmer/interfaces"
 import type { ModifierLike } from "@glint/template"
 import type { DirectInvokable, ModifierReturn, NamedArgs } from "@glint/template/-private/integration"
-import type { BaseRenderable, CliRenderer, KeyEvent } from "@opentui/core"
+import type {
+  BaseRenderable,
+  CliRenderer,
+  EditBufferRenderable,
+  EditorTraits,
+  InputRenderable,
+  KeyEvent,
+  Renderable,
+  SelectOption,
+  SelectRenderable,
+  TabSelectOption,
+  TabSelectRenderable,
+  TextBufferRenderable,
+} from "@opentui/core"
 import { OpenTUIElement } from "../dom/element.js"
 import { onResize as registerOnResizeHook } from "./lifecycle.js"
 
@@ -274,3 +287,93 @@ const onResizeFn = function onResize(target: object, callback: (width: number, h
 setModifierManager(() => onResizeModifierManager, onResizeFn)
 
 export const onResize = onResizeFn as OnResizeHookAndModifier
+
+// ----------------------------------------------------------------------------
+// {{on}} typed renderable event modifier
+// ----------------------------------------------------------------------------
+
+export interface OnModifierOptions {
+  once?: boolean
+}
+
+export interface RenderableEventMap {
+  focused: []
+  blurred: []
+  destroyed: []
+  "layout-changed": []
+  resized: [size: { width: number; height: number }]
+  resize: []
+}
+
+export interface TextBufferRenderableEventMap {
+  "line-info-change": []
+}
+
+export interface EditBufferRenderableEventMap {
+  "line-info-change": []
+  "traits-changed": [value: EditorTraits, prev: EditorTraits]
+}
+
+export interface InputRenderableEventMap {
+  input: [value: string]
+  change: [value: string]
+  enter: [value: string]
+}
+
+export interface SelectRenderableEventMap {
+  selectionChanged: [index: number, option: SelectOption | null]
+  itemSelected: [index: number, option: SelectOption | null]
+}
+
+export interface TabSelectRenderableEventMap {
+  selectionChanged: [index: number, option: TabSelectOption | null]
+  itemSelected: [index: number, option: TabSelectOption | null]
+}
+
+export type OpenTUIEventMapForRenderable<TRenderable> = (TRenderable extends Renderable ? RenderableEventMap : {}) &
+  (TRenderable extends TextBufferRenderable ? TextBufferRenderableEventMap : {}) &
+  (TRenderable extends EditBufferRenderable ? EditBufferRenderableEventMap : {}) &
+  (TRenderable extends InputRenderable ? InputRenderableEventMap : {}) &
+  (TRenderable extends SelectRenderable ? SelectRenderableEventMap : {}) &
+  (TRenderable extends TabSelectRenderable ? TabSelectRenderableEventMap : {})
+
+type ExtractElementRenderable<El> =
+  El extends OpenTUIElement<infer R> ? Exclude<R, null> : El extends { renderable: infer R } ? Exclude<R, null> : never
+
+export type OpenTUIEventMapForElement<El> = [ExtractElementRenderable<El>] extends [never]
+  ? {}
+  : OpenTUIEventMapForRenderable<ExtractElementRenderable<El>>
+
+export type OpenTUIEventName<El> = (keyof OpenTUIEventMapForElement<El> & string) | (string & {})
+
+export type OpenTUIEventHandler<El, Name extends string> = Name extends keyof OpenTUIEventMapForElement<El>
+  ? OpenTUIEventMapForElement<El>[Name] extends unknown[]
+    ? (...args: OpenTUIEventMapForElement<El>[Name]) => void
+    : (...args: any[]) => void
+  : (...args: any[]) => void
+
+type OpenTUIOnModifierClass = abstract new <
+  El extends Element = Element,
+  Name extends OpenTUIEventName<El> = OpenTUIEventName<El>,
+>() => InstanceType<
+  ModifierLike<{
+    Element: El
+    Args: {
+      Named: OnModifierOptions
+      Positional: [name: Name, callback: OpenTUIEventHandler<El, Name>]
+    }
+  }>
+>
+
+type OpenTUIOnModifierCall = DirectInvokable<
+  <El extends Element, Name extends OpenTUIEventName<El>>(
+    element: El,
+    name: Name,
+    callback: OpenTUIEventHandler<El, Name>,
+    options?: NamedArgs<OnModifierOptions>,
+  ) => ModifierReturn
+>
+
+export interface OpenTUIOnModifier extends OpenTUIOnModifierClass, OpenTUIOnModifierCall {}
+
+export const on = emberOn as unknown as OpenTUIOnModifier

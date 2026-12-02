@@ -64,7 +64,7 @@ describe("Ember .gts Glint typechecking", () => {
       "positive.gts": `
 import Component from "@glimmer/component"
 import { hash } from "@ember/helper"
-import { SlotTree, type BoxRenderable, type KeyEvent } from "@opentui/core"
+import { SlotTree, type BoxRenderable, type KeyEvent, type SelectOption } from "@opentui/core"
 import {
   A,
   B,
@@ -81,6 +81,7 @@ import {
   createEmberSlotRegistry,
   createSlot,
   createTreeSlot,
+  on,
   onKey,
   onResize,
   ref,
@@ -119,7 +120,10 @@ export class PositiveExample extends Component {
   captureBox = (_el: BoxRenderable) => {}
   handleKey = (_key: KeyEvent) => {}
   handleResize = (_w: number, _h: number) => {}
+  handleBoxResized = (_size: { width: number; height: number }) => {}
+  handleCustom = (_payload: { ok: boolean }) => {}
   handleInput = (_val: string) => {}
+  handleSelect = (_index: number, _option: SelectOption | null) => {}
 
   <template>
     <Box
@@ -129,12 +133,14 @@ export class PositiveExample extends Component {
       {{ref this.captureBox}}
       {{onKey this.handleKey}}
       {{onResize this.handleResize scope="element"}}
+      {{on "resized" this.handleBoxResized}}
+      {{on "custom-evt" this.handleCustom}}
     >
       <Text>
         <B>Bold</B> <Span @fg="red">Red</Span> <Br /> <A @href="https://example.com">Link</A>
       </Text>
-      <Input @focused={{true}} @onInput={{this.handleInput}} />
-      <Select @options={{this.selectOptions}} />
+      <Input @focused={{true}} @onInput={{this.handleInput}} {{on "input" this.handleInput}} {{on "enter" this.handleInput once=true}} />
+      <Select @options={{this.selectOptions}} {{on "selectionChanged" this.handleSelect}} />
       <TimeToFirstDraw @label="TTFD" />
       <Dynamic @component={{this.ChildComp}} @props={{this.childArgs}} />
       <Portal>
@@ -148,6 +154,7 @@ export class PositiveExample extends Component {
       <this.BoundSlot @name="status" @label="ok" />
       <this.TreeSlot @path="footer" @input={{this.footerInput}} />
       <box border><text>Lowercase</text></box>
+      <input {{on "input" this.handleInput}} />
     </Box>
   </template>
 }
@@ -168,9 +175,12 @@ import { SlotTree } from "@opentui/core"
 import {
   A,
   Box,
+  Input,
+  Select,
   createEmberSlotRegistry,
   createSlot,
   createTreeSlot,
+  on,
   useRenderer,
   type EmberTreeSlotNode,
 } from "@opentui/ember"
@@ -190,6 +200,9 @@ export class NegativeExpected extends Component {
   tree = new SlotTree<EmberTreeSlotNode, MyTreeSlots>()
   TreeSlot = createTreeSlot(this.tree)
 
+  expectNumber = (_val: number) => {}
+  expectString = (_val: string) => {}
+
   <template>
     {{! @glint-expect-error: width cannot be a boolean }}
     <Box @width={{true}} />
@@ -205,6 +218,15 @@ export class NegativeExpected extends Component {
 
     {{! @glint-expect-error: footer requires @input }}
     <this.TreeSlot @path="footer" />
+
+    {{! @glint-expect-error: Input input event passes string, not number }}
+    <Input {{on "input" this.expectNumber}} />
+
+    {{! @glint-expect-error: Select itemSelected passes index: number, not string }}
+    <Select {{on "itemSelected" this.expectString}} />
+
+    {{! @glint-expect-error: OpenTUI on modifier does not accept passive option }}
+    <Input {{on "input" this.expectString passive=true}} />
   </template>
 }
 `,

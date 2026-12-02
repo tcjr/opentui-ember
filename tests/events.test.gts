@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import Component from "@glimmer/component"
-import { on } from "@ember/modifier"
 import { tracked } from "@glimmer/tracking"
 import {
   BoxRenderable,
@@ -21,6 +20,7 @@ import {
   Text,
   Textarea,
   U,
+  on,
   onBlur,
   onFocus,
   onKey,
@@ -429,6 +429,8 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     const onlyX: string[] = []
     const resizes: Array<{ scope: string; width: number; height: number }> = []
     const customEvents: unknown[] = []
+    const inputValues: string[] = []
+    const enteredValues: string[] = []
     let capturedBox: BoxRenderable | undefined
 
     class App extends Component {
@@ -450,6 +452,12 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
       onCustom = (payload: unknown) => {
         customEvents.push(payload)
       }
+      onInputValue = (value: string) => {
+        inputValues.push(value)
+      }
+      onEnterValue = (value: string) => {
+        enteredValues.push(value)
+      }
 
       <template>
         <Box
@@ -464,6 +472,7 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
           {{on "custom-evt" this.onCustom}}
         >
           <Text>Modifiers</Text>
+          <Input @focused={{true}} {{on "input" this.onInputValue}} {{on "enter" this.onEnterValue once=true}} />
         </Box>
       </template>
     }
@@ -477,6 +486,11 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     testSetup.renderer.keyInput.emit("keyrelease", { name: "x", eventType: "release" } as unknown as KeyEvent)
     expect(allKeys).toEqual(["a:press", "x:press"])
     expect(onlyX).toEqual(["x", "x"])
+    expect(inputValues).toEqual(["a", "ax"])
+
+    testSetup.mockInput.pressEnter()
+    testSetup.mockInput.pressEnter()
+    expect(enteredValues).toEqual(["ax"])
 
     capturedBox!.emit("custom-evt", { ok: true })
     expect(customEvents).toEqual([{ ok: true }])
