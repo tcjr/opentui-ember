@@ -2,18 +2,18 @@ import { createCliRenderer } from "@opentui/core"
 import { Box, createRoot, Text } from "@opentui/ember"
 
 export const App = <template>
-  <Box flexDirection="row">
-    <Box border borderStyle="single">
-      <Text content="Single" />
+  <Box @flexDirection="row">
+    <Box @border={{true}} @borderStyle="single">
+      <Text @content="Single" />
     </Box>
-    <Box border borderStyle="double">
-      <Text content="Double" />
+    <Box @border={{true}} @borderStyle="double">
+      <Text @content="Double" />
     </Box>
-    <Box border borderStyle="rounded">
-      <Text content="Rounded" />
+    <Box @border={{true}} @borderStyle="rounded">
+      <Text @content="Rounded" />
     </Box>
-    <Box border borderStyle="heavy">
-      <Text content="Heavy" />
+    <Box @border={{true}} @borderStyle="heavy">
+      <Text @content="Heavy" />
     </Box>
   </Box>
 </template>
