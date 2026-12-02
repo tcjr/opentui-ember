@@ -3,10 +3,16 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import {
   BoxRenderable,
+  InputRenderable,
+  TextareaRenderable,
   decodePasteBytes,
+  type ContentChangeEvent,
+  type CursorChangeEvent,
   type KeyEvent,
+  type MouseEvent,
   type PasteEvent,
   type SelectOption,
+  type SubmitEvent,
   type TabSelectOption,
 } from "@opentui/core"
 import { createSpy } from "@opentui/core/testing"
@@ -45,7 +51,7 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     }
   })
 
-  it("handles Input onInput and onSubmit events", async () => {
+  it("handles Input input and submit events via {{on}}", async () => {
     const onInputSpy = createSpy()
     const onSubmitSpy = createSpy()
 
@@ -66,7 +72,7 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
 
       <template>
         <Box @flexDirection="column">
-          <Input @focused={{true}} @onInput={{this.handleInput}} @onSubmit={{this.handleSubmit}} />
+          <Input @focused={{true}} {{on "input" this.handleInput}} {{on "submit" this.handleSubmit}} />
           <Text>Value: {{this.state.value}}</Text>
         </Box>
       </template>
@@ -88,7 +94,7 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     expect(onSubmitSpy.calls[0]?.[0]).toBe("hello")
   })
 
-  it("handles Select onChange and onSelect events with keyboard navigation", async () => {
+  it("handles Select change and select events with keyboard navigation", async () => {
     const onChangeSpy = createSpy()
     const onSelectSpy = createSpy()
 
@@ -119,8 +125,8 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
           <Select
             @focused={{true}}
             @options={{this.options}}
-            @onChange={{this.handleChange}}
-            @onSelect={{this.handleSelect}}
+            {{on "change" this.handleChange}}
+            {{on "select" this.handleSelect}}
           />
           <Text>Selected: {{this.state.selectedIndex}}</Text>
         </Box>
@@ -143,7 +149,8 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     expect(onSelectSpy.calls[0]?.[0]).toBe(1)
   })
 
-  it("handles TabSelect onSelect and onChange events", async () => {
+  it("handles TabSelect select and change events", async () => {
+    const onChangeSpy = createSpy()
     const onSelectSpy = createSpy()
 
     class TabState {
@@ -160,6 +167,9 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     class App extends Component {
       state = state
       tabs = tabs
+      handleChange = (index: number) => {
+        onChangeSpy(index)
+      }
       handleSelect = (index: number) => {
         onSelectSpy(index)
         this.state.activeTab = index
@@ -167,7 +177,12 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
 
       <template>
         <Box @flexDirection="column">
-          <TabSelect @focused={{true}} @options={{this.tabs}} @onSelect={{this.handleSelect}} />
+          <TabSelect
+            @focused={{true}}
+            @options={{this.tabs}}
+            {{on "change" this.handleChange}}
+            {{on "select" this.handleSelect}}
+          />
           <Text>Active tab: {{this.state.activeTab}}</Text>
         </Box>
       </template>
@@ -180,6 +195,8 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     await testSetup.settled()
     await testSetup.renderOnce()
 
+    expect(onChangeSpy.callCount()).toBe(2)
+    expect(onChangeSpy.calls[1]?.[0]).toBe(2)
     expect(onSelectSpy.callCount()).toBe(1)
     expect(onSelectSpy.calls[0]?.[0]).toBe(2)
     expect(state.activeTab).toBe(2)
@@ -201,8 +218,8 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
 
       <template>
         <Box @flexDirection="column">
-          <Input @focused={{this.state.input1Focused}} @onInput={{input1Spy}} />
-          <Input @focused={{this.state.input2Focused}} @onInput={{input2Spy}} />
+          <Input @focused={{this.state.input1Focused}} {{on "input" input1Spy}} />
+          <Input @focused={{this.state.input2Focused}} {{on "input" input2Spy}} />
         </Box>
       </template>
     }
@@ -312,7 +329,7 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     expect(aliasEvents).toEqual(["a"])
   })
 
-  it("handles global preventDefault for keyboard, paste, select, and textarea onSubmit", async () => {
+  it("handles global preventDefault for keyboard, paste, select, and textarea submit", async () => {
     const inputSpy = createSpy()
     const globalHandlerSpy = createSpy()
     const selectChangeSpy = createSpy()
@@ -363,17 +380,17 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
 
       <template>
         <Box @flexDirection="column">
-          <Input @focused={{true}} @onInput={{inputSpy}} @onPaste={{this.handleInputPaste}} />
+          <Input @focused={{true}} {{on "input" inputSpy}} {{on "paste" this.handleInputPaste}} />
           <Select
             @focused={{false}}
             @wrapSelection={{true}}
             @options={{this.selectOptions}}
-            @onChange={{this.handleSelectChange}}
+            {{on "change" this.handleSelectChange}}
           />
           {{#if this.state.blockReturn}}
             <GlobalReturnBlocker />
           {{/if}}
-          <Textarea @focused={{false}} @initialValue="test content" @onSubmit={{this.handleTextareaSubmit}} />
+          <Textarea @focused={{false}} @initialValue="test content" {{on "submit" this.handleTextareaSubmit}} />
         </Box>
       </template>
     }
@@ -532,5 +549,138 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     await testSetup.settled()
     testSetup.mockInput.pressKey("b")
     expect(received).toEqual(["b"])
+  })
+
+  it("supports multiple listeners, ordering, once=true, and unmount cleanup on bridged {{on}} events", async () => {
+    const log: string[] = []
+    let boxRef!: BoxRenderable
+    let inputRef!: InputRenderable
+    let textareaRef!: TextareaRenderable
+
+    class MountState {
+      @tracked mounted = true
+    }
+    const state = new MountState()
+
+    class App extends Component {
+      state = state
+      setBox = (el: BoxRenderable) => {
+        boxRef = el
+      }
+      setInput = (el: InputRenderable) => {
+        inputRef = el
+      }
+      setTextarea = (el: TextareaRenderable) => {
+        textareaRef = el
+      }
+
+      onMouseFirst = (_e: MouseEvent) => log.push("mouse:1")
+      onMouseOnce = (_e: MouseEvent) => log.push("mouse:once")
+      onMouseSecond = (_e: MouseEvent) => log.push("mouse:2")
+
+      onPasteFirst = (e: PasteEvent) => log.push(`paste:1:${decodePasteBytes(e.bytes)}`)
+      onPasteOnce = (e: PasteEvent) => log.push(`paste:once:${decodePasteBytes(e.bytes)}`)
+      onInputVal = (val: string) => log.push(`input:${val}`)
+      onInputSubmitFirst = (val: string) => log.push(`input-submit:1:${val}`)
+      onInputSubmitOnce = (val: string) => log.push(`input-submit:once:${val}`)
+
+      onTextareaSubmitFirst = (_e: SubmitEvent) => log.push("ta-submit:1")
+      onTextareaSubmitOnce = (_e: SubmitEvent) => log.push("ta-submit:once")
+      onTextareaSubmitSecond = (_e: SubmitEvent) => log.push("ta-submit:2")
+      onContentChange = (_e: ContentChangeEvent) => log.push("ta-content")
+      onCursorChange = (_e: CursorChangeEvent) => log.push("ta-cursor")
+
+      <template>
+        {{#if this.state.mounted}}
+          <Box
+            @width={{20}}
+            @height={{6}}
+            {{ref this.setBox}}
+            {{on "mousedown" this.onMouseFirst}}
+            {{on "mousedown" this.onMouseOnce once=true}}
+            {{on "mousedown" this.onMouseSecond}}
+          >
+            <Input
+              @focused={{true}}
+              {{ref this.setInput}}
+              {{on "paste" this.onPasteFirst}}
+              {{on "paste" this.onPasteOnce once=true}}
+              {{on "input" this.onInputVal}}
+              {{on "submit" this.onInputSubmitFirst}}
+              {{on "submit" this.onInputSubmitOnce once=true}}
+            />
+            <Textarea
+              @focused={{false}}
+              @initialValue="abc"
+              {{ref this.setTextarea}}
+              {{on "submit" this.onTextareaSubmitFirst}}
+              {{on "submit" this.onTextareaSubmitOnce once=true}}
+              {{on "submit" this.onTextareaSubmitSecond}}
+              {{on "content-change" this.onContentChange}}
+              {{on "cursor-change" this.onCursorChange}}
+            />
+          </Box>
+        {{/if}}
+      </template>
+    }
+
+    testSetup = await testRender(App, { width: 30, height: 10 })
+    await testSetup.renderOnce()
+
+    // Box bridged mousedown: multiple listeners, ordering, once=true
+    log.length = 0
+    const downEvent = { type: "down", propagationStopped: true } as unknown as MouseEvent
+    boxRef.processMouseEvent(downEvent)
+    boxRef.processMouseEvent(downEvent)
+    expect(log).toEqual(["mouse:1", "mouse:once", "mouse:2", "mouse:1", "mouse:2"])
+
+    // Input bridged paste + emitter input/submit with once=true
+    log.length = 0
+    await testSetup.mockInput.pasteBracketedText("hi")
+    await testSetup.mockInput.pasteBracketedText("!")
+    testSetup.mockInput.pressEnter()
+    testSetup.mockInput.pressEnter()
+    expect(log).toEqual([
+      "paste:1:hi",
+      "paste:once:hi",
+      "input:hi",
+      "paste:1:!",
+      "input:hi!",
+      "input-submit:1:hi!",
+      "input-submit:once:hi!",
+      "input-submit:1:hi!",
+    ])
+
+    // Textarea bridged submit, content-change, cursor-change
+    log.length = 0
+    inputRef.blur()
+    textareaRef.focus()
+    textareaRef.insertText("d")
+    testSetup.mockInput.pressKey("RETURN", { meta: true })
+    testSetup.mockInput.pressKey("RETURN", { meta: true })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(log.filter((e) => e.startsWith("ta-submit"))).toEqual([
+      "ta-submit:1",
+      "ta-submit:once",
+      "ta-submit:2",
+      "ta-submit:1",
+      "ta-submit:2",
+    ])
+    expect(log).toContain("ta-content")
+    expect(log).toContain("ta-cursor")
+
+    // Unmount cleans up bridged callbacks and stops firing
+    log.length = 0
+    state.mounted = false
+    await testSetup.settled()
+    expect(inputRef.onPaste).toBeUndefined()
+    expect(textareaRef.onSubmit).toBeUndefined()
+    expect(textareaRef.onContentChange).toBeUndefined()
+    expect(textareaRef.onCursorChange).toBeUndefined()
+
+    boxRef.processMouseEvent(downEvent)
+    inputRef.emit("input", "after-unmount")
+    inputRef.emit("enter", "after-unmount")
+    expect(log).toEqual([])
   })
 })

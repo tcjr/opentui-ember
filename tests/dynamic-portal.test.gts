@@ -7,7 +7,7 @@ import type { ComponentLike } from "@glint/template"
 import { tracked } from "@glimmer/tracking"
 import type { BaseRenderable, BoxRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { createTestRenderer, createSpy } from "@opentui/core/testing"
-import { Box, Dynamic, Portal, ScrollBox, Text, ref, testRender } from "../index.js"
+import { Box, Dynamic, Portal, ScrollBox, Text, on, ref, testRender } from "../index.js"
 
 let testSetup: Awaited<ReturnType<typeof testRender>> | undefined
 
@@ -80,7 +80,7 @@ describe("Ember Renderer - Dynamic, {{component}}, and Portal", () => {
       expect(host.getChildren()).toHaveLength(0)
     })
 
-    it("passes event handlers via @props to Dynamic input and switches false {{#if}} between text and box", async () => {
+    it("passes event handlers via {{on}} to Dynamic input and switches false {{#if}} between text and box", async () => {
       const onInputSpy = createSpy()
 
       class SwitchState {
@@ -91,11 +91,14 @@ describe("Ember Renderer - Dynamic, {{component}}, and Portal", () => {
 
       class App extends Component {
         state = state
-        inputProps = { focused: true, onInput: onInputSpy }
+        inputProps = { focused: true }
+        handleInput = (val: string) => {
+          onInputSpy(val)
+        }
 
         <template>
           <Box @flexDirection="column">
-            <Dynamic @component="input" @props={{this.inputProps}} />
+            <Dynamic @component="input" @props={{this.inputProps}} {{on "input" this.handleInput}} />
             <Dynamic @component={{this.state.tag}}>
               {{#if this.state.showNested}}Never rendered{{/if}}
             </Dynamic>

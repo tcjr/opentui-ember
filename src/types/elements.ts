@@ -6,15 +6,12 @@ import type {
   BoxRenderable,
   CodeOptions,
   CodeRenderable,
-  ContentChangeEvent,
-  CursorChangeEvent,
   DiffRenderable,
   DiffRenderableOptions,
   ImageRenderable,
   ImageRenderableOptions,
   InputRenderable,
   InputRenderableOptions,
-  KeyEvent,
   LineNumberOptions,
   LineNumberRenderable,
   MarkdownOptions,
@@ -22,11 +19,8 @@ import type {
   RenderContext,
   ScrollBoxOptions,
   ScrollBoxRenderable,
-  SelectOption,
   SelectRenderable,
   SelectRenderableOptions,
-  SubmitEvent,
-  TabSelectOption,
   TabSelectRenderable,
   TabSelectRenderableOptions,
   TextareaOptions,
@@ -51,6 +45,49 @@ import type {
 } from "../catalogue/text.js"
 import type { OpenTUIElement } from "../dom/element.js"
 
+type UppercaseLetter =
+  | "A"
+  | "B"
+  | "C"
+  | "D"
+  | "E"
+  | "F"
+  | "G"
+  | "H"
+  | "I"
+  | "J"
+  | "K"
+  | "L"
+  | "M"
+  | "N"
+  | "O"
+  | "P"
+  | "Q"
+  | "R"
+  | "S"
+  | "T"
+  | "U"
+  | "V"
+  | "W"
+  | "X"
+  | "Y"
+  | "Z"
+
+/**
+ * Strip void `onXxx` event callback props from renderable option types so event handling
+ * goes uniformly through `{{on}}`. Value-returning transform callbacks (such as `CodeOptions.onHighlight`
+ * and `CodeOptions.onChunks`) are preserved.
+ */
+export type OmitEventProps<TOptions> = {
+  [K in keyof TOptions as K extends `on${UppercaseLetter}${string}`
+    ? NonNullable<TOptions[K]> extends (this: any, ...args: any[]) => infer TReturn
+      ? [TReturn] extends [void]
+        ? never
+        : K
+      : never
+    : K]: TOptions[K]
+}
+
 /** Properties that should not be included in the `style` prop. */
 export type NonStyledProps =
   | "id"
@@ -65,7 +102,6 @@ export type NonStyledProps =
 /** Ember-specific prop additions supported on every OpenTUI component. */
 export type ElementProps<TRenderable = unknown> = {
   ref?: (el: TRenderable) => void
-  [eventName: `on:${string}`]: ((...args: any[]) => void) | undefined
 }
 
 /** DOM facade element type exposed to Glint templates for `...attributes` and modifiers. */
@@ -132,9 +168,9 @@ export type GetNonStyledProperties<TConstructor> =
                         | "maxFps"
                     : NonStyledProps
 
-/** Component props that automatically compute excluded `style` properties. */
-export type ComponentProps<TOptions, TRenderable extends BaseRenderable> = TOptions & {
-  style?: Partial<Omit<TOptions, GetNonStyledProperties<RenderableConstructor<TRenderable>>>>
+/** Component props that automatically compute excluded `style` properties and strip event callbacks. */
+export type ComponentProps<TOptions, TRenderable extends BaseRenderable> = OmitEventProps<TOptions> & {
+  style?: Partial<Omit<OmitEventProps<TOptions>, GetNonStyledProperties<RenderableConstructor<TRenderable>>>>
 } & ElementProps<TRenderable>
 
 export type TextProps = ComponentProps<TextOptions, TextRenderable>
@@ -153,18 +189,10 @@ export type BoxProps = ComponentProps<BoxOptions, BoxRenderable> & {
 
 export type InputProps = ComponentProps<InputRenderableOptions, InputRenderable> & {
   focused?: boolean
-  onInput?: (value: string) => void
-  onChange?: (value: string) => void
-  onSubmit?: (value: string) => void
 }
 
 export type TextareaProps = ComponentProps<TextareaOptions, TextareaRenderable> & {
   focused?: boolean
-  onSubmit?: (event: SubmitEvent) => void
-  onContentChange?: (event: ContentChangeEvent) => void
-  onCursorChange?: (event: CursorChangeEvent) => void
-  onKeyDown?: (event: KeyEvent) => void
-  onKeyPress?: (event: KeyEvent) => void
 }
 
 export type CodeProps = ComponentProps<CodeOptions, CodeRenderable>
@@ -179,8 +207,6 @@ export type DiffProps = ComponentProps<DiffRenderableOptions, DiffRenderable>
 
 export type SelectProps = ComponentProps<SelectRenderableOptions, SelectRenderable> & {
   focused?: boolean
-  onChange?: (index: number, option: SelectOption | null) => void
-  onSelect?: (index: number, option: SelectOption | null) => void
 }
 
 export type ScrollBoxProps = ComponentProps<ScrollBoxOptions, ScrollBoxRenderable> & {
@@ -193,8 +219,6 @@ export type AsciiFontProps = ComponentProps<ASCIIFontOptions, ASCIIFontRenderabl
 
 export type TabSelectProps = ComponentProps<TabSelectRenderableOptions, TabSelectRenderable> & {
   focused?: boolean
-  onChange?: (index: number, option: TabSelectOption | null) => void
-  onSelect?: (index: number, option: TabSelectOption | null) => void
 }
 
 export type LineNumberProps = ComponentProps<LineNumberOptions, LineNumberRenderable> & {
@@ -215,8 +239,8 @@ export type UnderlineSpanProps = ComponentProps<TextNodeOptions, UnderlineSpanRe
 export type ExtendedComponentProps<
   TConstructor extends RenderableConstructor,
   TOptions = ExtractRenderableOptions<TConstructor>,
-> = TOptions & {
-  style?: Partial<Omit<TOptions, GetNonStyledProperties<TConstructor>>>
+> = OmitEventProps<TOptions> & {
+  style?: Partial<Omit<OmitEventProps<TOptions>, GetNonStyledProperties<TConstructor>>>
 } & ElementProps<ExtractRenderable<TConstructor>>
 
 /** Helper type to map a component catalogue to typed component arg records. */

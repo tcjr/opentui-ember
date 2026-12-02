@@ -84,19 +84,24 @@ export function coerceHtmlAttributeValue(name: string, value: unknown): unknown 
   return value
 }
 
-export function applyRenderableProp(node: BaseRenderable, name: string, value: unknown, prev: unknown): void {
-  if (name === "ref" || name === "children") {
-    return
-  }
+/**
+ * Non-event transform callbacks on `@opentui/core` renderables whose return values are consumed by the renderable
+ * (not void pub-sub event listeners representable via `{{on}}`).
+ */
+const ALLOWED_TRANSFORM_CALLBACK_PROPS = new Set(["onHighlight", "onChunks"])
 
+function isBlockedEventProp(name: string): boolean {
   if (name.startsWith("on:")) {
-    const eventName = name.slice(3)
-    if (typeof prev === "function") {
-      node.off(eventName, prev as (...args: unknown[]) => void)
-    }
-    if (typeof value === "function") {
-      node.on(eventName, value as (...args: unknown[]) => void)
-    }
+    return true
+  }
+  if (/^on[A-Z]/.test(name) && !ALLOWED_TRANSFORM_CALLBACK_PROPS.has(name)) {
+    return true
+  }
+  return false
+}
+
+export function applyRenderableProp(node: BaseRenderable, name: string, value: unknown, prev: unknown): void {
+  if (name === "ref" || name === "children" || isBlockedEventProp(name)) {
     return
   }
 

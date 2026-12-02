@@ -9,6 +9,7 @@ import type {
   InputRenderable,
   LineNumberRenderable,
   MarkdownRenderable,
+  Renderable,
   ScrollBoxRenderable,
   SelectRenderable,
   TabSelectRenderable,
@@ -130,7 +131,7 @@ export interface DynamicProps<TArgs extends Record<string, unknown> = Record<str
 }
 
 export interface DynamicSignature<TArgs extends Record<string, unknown> = Record<string, unknown>> {
-  Element: null
+  Element: OpenTUIComponentElement<Renderable>
   Args: DynamicProps<TArgs>
   Blocks: {
     default: []

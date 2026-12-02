@@ -64,7 +64,20 @@ describe("Ember .gts Glint typechecking", () => {
       "positive.gts": `
 import Component from "@glimmer/component"
 import { hash } from "@ember/helper"
-import { SlotTree, type BoxRenderable, type KeyEvent, type SelectOption } from "@opentui/core"
+import {
+  SlotTree,
+  type BoxRenderable,
+  type ContentChangeEvent,
+  type CursorChangeEvent,
+  type KeyEvent,
+  type MouseEvent,
+  type NativeImage,
+  type PasteEvent,
+  type SelectOption,
+  type SubmitEvent,
+  type TabSelectOption,
+  type VideoMetadata,
+} from "@opentui/core"
 import {
   A,
   B,
@@ -72,12 +85,16 @@ import {
   Br,
   Dynamic,
   ErrorBoundary,
+  Image,
   Input,
   Portal,
   Select,
   Span,
+  TabSelect,
   Text,
+  Textarea,
   TimeToFirstDraw,
+  Video,
   createEmberSlotRegistry,
   createSlot,
   createTreeSlot,
@@ -116,14 +133,28 @@ export class PositiveExample extends Component {
   childArgs = { title: "Hello" }
   footerInput = { user: "ada" }
   selectOptions = [{ name: "One", description: "First", value: 1 }]
+  tabOptions: TabSelectOption[] = [{ name: "Tab", description: "First tab", value: 0 }]
 
   captureBox = (_el: BoxRenderable) => {}
   handleKey = (_key: KeyEvent) => {}
+  handlePaste = (_event: PasteEvent) => {}
+  handleMouse = (_event: MouseEvent) => {}
   handleResize = (_w: number, _h: number) => {}
+  handleSizeChange = () => {}
   handleBoxResized = (_size: { width: number; height: number }) => {}
   handleCustom = (_payload: { ok: boolean }) => {}
   handleInput = (_val: string) => {}
+  handleTextareaSubmit = (_event: SubmitEvent) => {}
+  handleContentChange = (_event: ContentChangeEvent) => {}
+  handleCursorChange = (_event: CursorChangeEvent) => {}
   handleSelect = (_index: number, _option: SelectOption | null) => {}
+  handleTabSelect = (_index: number, _option: TabSelectOption | null) => {}
+  handleImageLoad = (_image: NativeImage) => {}
+  handleImageError = (_error: unknown) => {}
+  handleVideoReady = (_metadata: VideoMetadata) => {}
+  handleVideoError = (_error: Error) => {}
+  handleVideoSeek = (_time: number) => {}
+  handleBoundaryError = (_error: Error) => {}
 
   <template>
     <Box
@@ -134,19 +165,57 @@ export class PositiveExample extends Component {
       {{onKey this.handleKey}}
       {{onResize this.handleResize scope="element"}}
       {{on "resized" this.handleBoxResized}}
+      {{on "mousedown" this.handleMouse}}
+      {{on "keydown" this.handleKey}}
+      {{on "paste" this.handlePaste}}
+      {{on "size-change" this.handleSizeChange}}
       {{on "custom-evt" this.handleCustom}}
     >
       <Text>
         <B>Bold</B> <Span @fg="red">Red</Span> <Br /> <A @href="https://example.com">Link</A>
       </Text>
-      <Input @focused={{true}} @onInput={{this.handleInput}} {{on "input" this.handleInput}} {{on "enter" this.handleInput once=true}} />
-      <Select @options={{this.selectOptions}} {{on "selectionChanged" this.handleSelect}} />
+      <Input
+        @focused={{true}}
+        {{on "input" this.handleInput}}
+        {{on "change" this.handleInput}}
+        {{on "submit" this.handleInput once=true}}
+        {{on "enter" this.handleInput}}
+        {{on "keydown" this.handleKey}}
+        {{on "paste" this.handlePaste}}
+      />
+      <Textarea
+        {{on "submit" this.handleTextareaSubmit}}
+        {{on "content-change" this.handleContentChange}}
+        {{on "cursor-change" this.handleCursorChange}}
+        {{on "keydown" this.handleKey}}
+        {{on "paste" this.handlePaste}}
+      />
+      <Select
+        @options={{this.selectOptions}}
+        {{on "change" this.handleSelect}}
+        {{on "select" this.handleSelect}}
+        {{on "selectionChanged" this.handleSelect}}
+        {{on "itemSelected" this.handleSelect}}
+      />
+      <TabSelect
+        @options={{this.tabOptions}}
+        {{on "change" this.handleTabSelect}}
+        {{on "select" this.handleTabSelect}}
+        {{on "selectionChanged" this.handleTabSelect}}
+        {{on "itemSelected" this.handleTabSelect}}
+      />
+      <Image {{on "load" this.handleImageLoad}} {{on "error" this.handleImageError}} />
+      <Video
+        {{on "ready" this.handleVideoReady}}
+        {{on "error" this.handleVideoError}}
+        {{on "seek" this.handleVideoSeek}}
+      />
       <TimeToFirstDraw @label="TTFD" />
-      <Dynamic @component={{this.ChildComp}} @props={{this.childArgs}} />
+      <Dynamic @component={{this.ChildComp}} @props={{this.childArgs}} {{on "input" this.handleInput}} />
       <Portal>
         <Text>In portal</Text>
       </Portal>
-      <ErrorBoundary @component={{this.ChildComp}} @args={{this.childArgs}}>
+      <ErrorBoundary @component={{this.ChildComp}} @args={{this.childArgs}} @onError={{this.handleBoundaryError}}>
         <:fallback as |err reset|>
           <Text>{{err.message}}</Text>
         </:fallback>
@@ -171,12 +240,24 @@ export class PositiveExample extends Component {
     const expectErrorResult = runEmberTscOnFiles({
       "negative-expected.gts": `
 import Component from "@glimmer/component"
-import { SlotTree } from "@opentui/core"
+import {
+  SlotTree,
+  type MouseEvent,
+  type NativeImage,
+  type PasteEvent,
+  type SelectOption,
+  type SubmitEvent,
+  type VideoMetadata,
+} from "@opentui/core"
 import {
   A,
   Box,
+  Image,
   Input,
   Select,
+  TabSelect,
+  Textarea,
+  Video,
   createEmberSlotRegistry,
   createSlot,
   createTreeSlot,
@@ -202,6 +283,13 @@ export class NegativeExpected extends Component {
 
   expectNumber = (_val: number) => {}
   expectString = (_val: string) => {}
+  expectPaste = (_event: PasteEvent) => {}
+  expectSubmit = (_event: SubmitEvent) => {}
+  expectSelect = (_index: number, _option: SelectOption | null) => {}
+  expectMouse = (_event: MouseEvent) => {}
+  expectImage = (_image: NativeImage) => {}
+  expectVideo = (_metadata: VideoMetadata) => {}
+  expectVoid = () => {}
 
   <template>
     {{! @glint-expect-error: width cannot be a boolean }}
@@ -219,11 +307,53 @@ export class NegativeExpected extends Component {
     {{! @glint-expect-error: footer requires @input }}
     <this.TreeSlot @path="footer" />
 
+    {{! @glint-expect-error: @onInput was removed in favor of {{on "input"}} }}
+    <Input @onInput={{this.expectString}} />
+
+    {{! @glint-expect-error: @onSubmit was removed in favor of {{on "submit"}} }}
+    <Input @onSubmit={{this.expectString}} />
+
+    {{! @glint-expect-error: @onPaste was removed in favor of {{on "paste"}} }}
+    <Input @onPaste={{this.expectPaste}} />
+
+    {{! @glint-expect-error: @onSubmit was removed on Textarea }}
+    <Textarea @onSubmit={{this.expectSubmit}} />
+
+    {{! @glint-expect-error: @onChange was removed on Select }}
+    <Select @onChange={{this.expectSelect}} />
+
+    {{! @glint-expect-error: @onMouseDown was removed on Box }}
+    <Box @onMouseDown={{this.expectMouse}} />
+
+    {{! @glint-expect-error: @onLoad was removed on Image }}
+    <Image @onLoad={{this.expectImage}} />
+
+    {{! @glint-expect-error: @onReady was removed on Video }}
+    <Video @onReady={{this.expectVideo}} />
+
+    {{! @glint-expect-error: Solid-style @on:custom prop was removed }}
+    <Box @on:custom={{this.expectVoid}} />
+
     {{! @glint-expect-error: Input input event passes string, not number }}
     <Input {{on "input" this.expectNumber}} />
 
+    {{! @glint-expect-error: Input submit event passes string, not number }}
+    <Input {{on "submit" this.expectNumber}} />
+
+    {{! @glint-expect-error: Textarea submit event passes SubmitEvent, not string }}
+    <Textarea {{on "submit" this.expectString}} />
+
+    {{! @glint-expect-error: Select select passes index: number, not string }}
+    <Select {{on "select" this.expectString}} />
+
     {{! @glint-expect-error: Select itemSelected passes index: number, not string }}
     <Select {{on "itemSelected" this.expectString}} />
+
+    {{! @glint-expect-error: TabSelect change passes index: number, not string }}
+    <TabSelect {{on "change" this.expectString}} />
+
+    {{! @glint-expect-error: Box mousedown passes MouseEvent, not string }}
+    <Box {{on "mousedown" this.expectString}} />
 
     {{! @glint-expect-error: OpenTUI on modifier does not accept passive option }}
     <Input {{on "input" this.expectString passive=true}} />

@@ -133,10 +133,121 @@ Capitalized strict-mode components support typed `@args`, `...attributes`, Ember
 - **Text Modifiers (inside `<Text>`):** `Span`, `B`, `Strong`, `I`, `Em`, `U`, `Br`, `A` (`@href`)
 - **Composition & Boundaries:**
   - `Portal` (`@mount={{target}}`, `@ref={{...}}`) — Renders block content into a different OpenTUI renderable container using Glimmer `{{#in-element}}`.
-  - `Dynamic` (`@component={{...}}`, `@props={{...}}`) — Dynamically renders a component class/template or registered catalogue tag name.
-  - `ErrorBoundary` (`@component={{...}}`, `@args={{...}}`, `@fallback={{...}}` or `<:fallback as |error reset|>`) — Renders `@component` in an isolated sub-root boundary and renders fallback UI on error.
+  - `Dynamic` (`@component={{...}}`, `@props={{...}}`) — Dynamically renders a component class/template or registered catalogue tag name, forwarding `...attributes` and modifiers (`{{on}}`, `{{ref}}`, `{{onKey}}`, `{{onResize}}`).
+  - `ErrorBoundary` (`@component={{...}}`, `@args={{...}}`, `@onError={{...}}`, `@fallback={{...}}` or `<:fallback as |error reset|>`) — Renders `@component` in an isolated sub-root boundary and renders fallback UI on error.
 
 Lowercase intrinsic tags (`<box>`, `<text>`, `<span>`, `<b>`, etc.) are also supported in `<template>` blocks via the headless `OpenTUIDocument` facade.
+
+### Event Handling (`{{on}}`)
+
+All OpenTUI component events use Ember's `{{on}}` modifier, imported from `@opentui/ember` rather than passed as `@on*` component arguments or Solid-style `on:*` props:
+
+```gts
+import Component from "@glimmer/component"
+import { tracked } from "@glimmer/tracking"
+import { hash } from "@ember/helper"
+import type { ContentChangeEvent, CursorChangeEvent, MouseEvent, SelectOption, SubmitEvent } from "@opentui/core"
+import { Box, Input, on, Select, Textarea } from "@opentui/ember"
+
+export default class Form extends Component {
+  @tracked value = ""
+
+  options: SelectOption[] = [
+    { name: "Alpha", description: "First option" },
+    { name: "Beta", description: "Second option" },
+  ]
+
+  handleInput = (value: string) => {
+    this.value = value
+  }
+
+  handleSubmit = (value: string) => {
+    // Submitted input value
+  }
+
+  handleContentChange = (event: ContentChangeEvent) => {
+    // Textarea content updated
+  }
+
+  handleCursorChange = (event: CursorChangeEvent) => {
+    // Textarea cursor moved
+  }
+
+  handleTextareaSubmit = (event: SubmitEvent) => {
+    // Textarea submitted
+  }
+
+  handleSelect = (index: number, option: SelectOption | null) => {
+    // Selection changed or item selected
+  }
+
+  handleFirstClick = (event: MouseEvent) => {
+    // Runs only once
+  }
+
+  <template>
+    <Box @style={{hash flexDirection="column" padding=1}} {{on "mousedown" this.handleFirstClick once=true}}>
+      <Input @value={{this.value}} {{on "input" this.handleInput}} {{on "submit" this.handleSubmit}} />
+      <Textarea
+        {{on "content-change" this.handleContentChange}}
+        {{on "cursor-change" this.handleCursorChange}}
+        {{on "submit" this.handleTextareaSubmit}}
+      />
+      <Select @options={{this.options}} {{on "change" this.handleSelect}} {{on "select" this.handleSelect}} />
+    </Box>
+  </template>
+}
+```
+
+#### Why `import { on } from "@opentui/ember"`?
+
+Always import `on` from `@opentui/ember` instead of relying on Ember's built-in DOM `on` keyword (or `@ember/modifier`). At runtime it delegates to Ember's `on` modifier, but its Glint signature types event names and listener parameters against OpenTUI renderables (e.g., `string`, `MouseEvent`, `KeyEvent`, `PasteEvent`, `SelectOption | null`, `SubmitEvent`) rather than browser DOM `Event`.
+
+Pass `once=true` to automatically remove a listener after its first invocation: `{{on "mousedown" this.handleClick once=true}}`.
+
+`<Dynamic>` also exposes an element target so `{{on}}` works directly via `...attributes`:
+
+```gts
+<Dynamic @component="input" @props={{this.inputProps}} {{on "input" this.handleInput}} />
+```
+
+#### Supported Events
+
+Event names follow DOM-style lowercase for pointer, keyboard, form, and media events, and kebab-case for OpenTUI custom events (underlying core `EventEmitter` names such as `enter`, `selectionChanged`, and `itemSelected` also pass through):
+
+| Target                                                                                                                                                                                                   | Event                                                                                                                          | Handler Parameters                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
+| **All Renderables** (`Box`, `Text`, `Input`, `Textarea`, `Select`, `TabSelect`, `ScrollBox`, `Code`, `Diff`, `Markdown`, `Image`, `Video`, `AsciiFont`, `LineNumber`, `TimeToFirstDraw`, lowercase tags) | `mouse`, `mousedown`, `mouseup`, `mousemove`, `mousedrag`, `mousedragend`, `mousedrop`, `mouseover`, `mouseout`, `mousescroll` | `(event: MouseEvent)`                                    |
+|                                                                                                                                                                                                          | `keydown`                                                                                                                      | `(event: KeyEvent)`                                      |
+|                                                                                                                                                                                                          | `paste`                                                                                                                        | `(event: PasteEvent)`                                    |
+|                                                                                                                                                                                                          | `focused`, `blurred`, `destroyed`, `layout-changed`, `resize`, `size-change`, `lifecycle-pass`                                 | `()`                                                     |
+|                                                                                                                                                                                                          | `resized`                                                                                                                      | `(size: { width: number; height: number })`              |
+| **`Input`**                                                                                                                                                                                              | `input`, `change`, `submit` _(preferred; aliases `enter`)_, `enter`                                                            | `(value: string)`                                        |
+| **`Textarea`** _(and `EditBufferRenderable`s including `Input`)_                                                                                                                                         | `content-change`                                                                                                               | `(event: ContentChangeEvent)`                            |
+|                                                                                                                                                                                                          | `cursor-change`                                                                                                                | `(event: CursorChangeEvent)`                             |
+|                                                                                                                                                                                                          | `traits-changed`                                                                                                               | `(value: EditorTraits, prev: EditorTraits)`              |
+|                                                                                                                                                                                                          | `line-info-change`                                                                                                             | `()`                                                     |
+| **`Textarea`**                                                                                                                                                                                           | `submit`                                                                                                                       | `(event: SubmitEvent)`                                   |
+| **`Text` / `Code`** (`TextBufferRenderable`)                                                                                                                                                             | `line-info-change`                                                                                                             | `()`                                                     |
+| **`Select`**                                                                                                                                                                                             | `change` _(preferred; aliases `selectionChanged`)_, `select` _(preferred; aliases `itemSelected`)_                             | `(index: number, option: SelectOption \| null)`          |
+| **`TabSelect`**                                                                                                                                                                                          | `change` _(preferred; aliases `selectionChanged`)_, `select` _(preferred; aliases `itemSelected`)_                             | `(index: number, option: TabSelectOption \| null)`       |
+| **`Image`**                                                                                                                                                                                              | `load`                                                                                                                         | `(image: NativeImage)`                                   |
+|                                                                                                                                                                                                          | `error`                                                                                                                        | `(error: unknown)`                                       |
+| **`Video`**                                                                                                                                                                                              | `ready`                                                                                                                        | `(metadata: VideoMetadata)`                              |
+|                                                                                                                                                                                                          | `error`                                                                                                                        | `(error: Error)`                                         |
+|                                                                                                                                                                                                          | `seek`, `timeupdate`                                                                                                           | `(time: number)`                                         |
+|                                                                                                                                                                                                          | `play`, `pause`, `end`                                                                                                         | `()`                                                     |
+| **`Slider`** / **`ScrollBar`** _(extended core renderables)_                                                                                                                                             | `change`                                                                                                                       | `({ value: number })` / `({ position: number })`         |
+| **`EmbeddedTerminal`** _(extended core renderable)_                                                                                                                                                      | `data`                                                                                                                         | `(data: Uint8Array, source: EmbeddedTerminalDataSource)` |
+|                                                                                                                                                                                                          | `terminal-resize`                                                                                                              | `(cols: number, rows: number)`                           |
+|                                                                                                                                                                                                          | `screen-change`                                                                                                                | `()`                                                     |
+
+#### Exceptions to `{{on}}`
+
+Two components intentionally retain `@on*` arguments:
+
+- **`<ErrorBoundary @onError={{this.handleError}}>`** — `ErrorBoundary` has `Element: null` (it renders no backing OpenTUI renderable element), so element modifiers like `{{on}}` cannot attach to it.
+- **`<Code @onHighlight={{...}} @onChunks={{...}}>`** — These are synchronous or asynchronous value-returning transform callbacks (`SimpleHighlight[] | undefined | Promise<...>` / `TextChunk[] | undefined | Promise<...>`), not void event listeners.
 
 ### Custom Components (`extend` / `getComponentCatalogue`)
 
@@ -161,7 +272,7 @@ All lifecycle/input hooks accept a destroyable owner/component instance (`this`)
 - `useTerminalDimensions(this)` — Returns tracked reactive `{ width, height }`.
 - `onAnimationTick(this, fpsOrGetter, callback, options?)` / `useAnimationTick(...)` — Reactive animation tick bound to the renderer clock (`undefined` pauses).
 - `useTimeline(this, options?)`
-- Template modifiers for template-only components: `{{on event handler}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
+- Template modifiers (imported from `@opentui/ember`): `{{on event handler once=true}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
 
 ### Plugin Slots & Scrollback
 

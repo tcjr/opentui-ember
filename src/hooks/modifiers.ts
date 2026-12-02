@@ -5,16 +5,30 @@ import type { DirectInvokable, ModifierReturn, NamedArgs } from "@glint/template
 import type {
   BaseRenderable,
   CliRenderer,
+  ContentChangeEvent,
+  CursorChangeEvent,
   EditBufferRenderable,
   EditorTraits,
+  EmbeddedTerminalDataSource,
+  EmbeddedTerminalRenderable,
+  ImageRenderable,
   InputRenderable,
   KeyEvent,
+  MouseEvent,
+  NativeImage,
+  PasteEvent,
   Renderable,
+  ScrollBarRenderable,
   SelectOption,
   SelectRenderable,
+  SliderRenderable,
+  SubmitEvent,
   TabSelectOption,
   TabSelectRenderable,
+  TextareaRenderable,
   TextBufferRenderable,
+  VideoMetadata,
+  VideoRenderable,
 } from "@opentui/core"
 import { OpenTUIElement } from "../dom/element.js"
 import { onResize as registerOnResizeHook } from "./lifecycle.js"
@@ -297,12 +311,28 @@ export interface OnModifierOptions {
 }
 
 export interface RenderableEventMap {
+  // Core EventEmitter events
   focused: []
   blurred: []
   destroyed: []
   "layout-changed": []
   resized: [size: { width: number; height: number }]
   resize: []
+  // Bridged Renderable property events
+  mouse: [event: MouseEvent]
+  mousedown: [event: MouseEvent]
+  mouseup: [event: MouseEvent]
+  mousemove: [event: MouseEvent]
+  mousedrag: [event: MouseEvent]
+  mousedragend: [event: MouseEvent]
+  mousedrop: [event: MouseEvent]
+  mouseover: [event: MouseEvent]
+  mouseout: [event: MouseEvent]
+  mousescroll: [event: MouseEvent]
+  keydown: [event: KeyEvent]
+  paste: [event: PasteEvent]
+  "size-change": []
+  "lifecycle-pass": []
 }
 
 export interface TextBufferRenderableEventMap {
@@ -312,30 +342,79 @@ export interface TextBufferRenderableEventMap {
 export interface EditBufferRenderableEventMap {
   "line-info-change": []
   "traits-changed": [value: EditorTraits, prev: EditorTraits]
+  "content-change": [event: ContentChangeEvent]
+  "cursor-change": [event: CursorChangeEvent]
+}
+
+export interface TextareaRenderableEventMap {
+  submit: [event: SubmitEvent]
 }
 
 export interface InputRenderableEventMap {
   input: [value: string]
   change: [value: string]
+  submit: [value: string]
   enter: [value: string]
 }
 
 export interface SelectRenderableEventMap {
+  change: [index: number, option: SelectOption | null]
+  select: [index: number, option: SelectOption | null]
   selectionChanged: [index: number, option: SelectOption | null]
   itemSelected: [index: number, option: SelectOption | null]
 }
 
 export interface TabSelectRenderableEventMap {
+  change: [index: number, option: TabSelectOption | null]
+  select: [index: number, option: TabSelectOption | null]
   selectionChanged: [index: number, option: TabSelectOption | null]
   itemSelected: [index: number, option: TabSelectOption | null]
+}
+
+export interface ImageRenderableEventMap {
+  load: [image: NativeImage]
+  error: [error: unknown]
+}
+
+export interface VideoRenderableEventMap {
+  ready: [metadata: VideoMetadata]
+  error: [error: Error]
+  end: []
+  play: []
+  pause: []
+  seek: [time: number]
+  timeupdate: [time: number]
+}
+
+export interface SliderRenderableEventMap {
+  change: [event: { value: number }]
+}
+
+export interface ScrollBarRenderableEventMap {
+  change: [event: { position: number }]
+}
+
+export interface EmbeddedTerminalRenderableEventMap {
+  data: [data: Uint8Array, source: EmbeddedTerminalDataSource]
+  "terminal-resize": [cols: number, rows: number]
+  "screen-change": []
 }
 
 export type OpenTUIEventMapForRenderable<TRenderable> = (TRenderable extends Renderable ? RenderableEventMap : {}) &
   (TRenderable extends TextBufferRenderable ? TextBufferRenderableEventMap : {}) &
   (TRenderable extends EditBufferRenderable ? EditBufferRenderableEventMap : {}) &
-  (TRenderable extends InputRenderable ? InputRenderableEventMap : {}) &
+  (TRenderable extends InputRenderable
+    ? InputRenderableEventMap
+    : TRenderable extends TextareaRenderable
+      ? TextareaRenderableEventMap
+      : {}) &
   (TRenderable extends SelectRenderable ? SelectRenderableEventMap : {}) &
-  (TRenderable extends TabSelectRenderable ? TabSelectRenderableEventMap : {})
+  (TRenderable extends TabSelectRenderable ? TabSelectRenderableEventMap : {}) &
+  (TRenderable extends ImageRenderable ? ImageRenderableEventMap : {}) &
+  (TRenderable extends VideoRenderable ? VideoRenderableEventMap : {}) &
+  (TRenderable extends SliderRenderable ? SliderRenderableEventMap : {}) &
+  (TRenderable extends ScrollBarRenderable ? ScrollBarRenderableEventMap : {}) &
+  (TRenderable extends EmbeddedTerminalRenderable ? EmbeddedTerminalRenderableEventMap : {})
 
 type ExtractElementRenderable<El> =
   El extends OpenTUIElement<infer R> ? Exclude<R, null> : El extends { renderable: infer R } ? Exclude<R, null> : never

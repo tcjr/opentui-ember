@@ -91,6 +91,8 @@ export {
   useTerminalDimensions,
   useTimeline,
   type EditBufferRenderableEventMap,
+  type EmbeddedTerminalRenderableEventMap,
+  type ImageRenderableEventMap,
   type InputRenderableEventMap,
   type OnKeyModifier,
   type OnKeyModifierOptions,
@@ -104,11 +106,15 @@ export {
   type OpenTUIOnModifier,
   type RefModifier,
   type RenderableEventMap,
+  type ScrollBarRenderableEventMap,
   type SelectRenderableEventMap,
+  type SliderRenderableEventMap,
   type TabSelectRenderableEventMap,
+  type TextareaRenderableEventMap,
   type TextBufferRenderableEventMap,
   type TerminalDimensions,
   type UseKeyboardOptions,
+  type VideoRenderableEventMap,
 } from "./src/hooks/index.js"
 
 // Plugin slots
@@ -191,6 +197,7 @@ export type {
   MarkdownProps,
   MarkdownSignature,
   NonStyledProps,
+  OmitEventProps,
   OpenTUIComponentElement,
   OpenTUIComponents,
   OpenTUIEmberComponent,

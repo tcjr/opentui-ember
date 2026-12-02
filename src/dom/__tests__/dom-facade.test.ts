@@ -4,7 +4,6 @@ import { tracked } from "@glimmer/tracking"
 import { setComponentTemplate } from "@ember/component"
 import templateOnly from "@ember/component/template-only"
 import { registerDestructor } from "@ember/destroyable"
-import { on } from "@ember/modifier"
 import type Owner from "@ember/owner"
 import { service } from "@ember/service"
 import { precompileTemplate } from "@ember/template-compilation"
@@ -16,6 +15,7 @@ import {
   InputRenderable,
   LineNumberRenderable,
   TabSelectRenderable,
+  TextareaRenderable,
   TextNodeRenderable,
   TextRenderable,
   type CliRenderer,
@@ -25,6 +25,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 import { baseComponents, extend, getComponentCatalogue } from "../../../components.js"
+import { on } from "../../../index.js"
 import { transformEmberSource } from "../../../scripts/ember-transform.js"
 import {
   createRoot,
@@ -562,7 +563,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
       }
       static {
         setComponentTemplate(
-          precompileTemplate(`<input id="my-input" {{on "custom-evt" this.handleCustom}} />`, { strictMode: true }),
+          precompileTemplate(`<input id="my-input" {{on "custom-evt" this.handleCustom}} />`, {
+            strictMode: true,
+            scope: () => ({ on }),
+          }),
           this,
         )
       }
@@ -574,23 +578,21 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     input.emit("custom-evt", "hello-event")
     expect(emittedPayload).toBe("hello-event")
 
-    // Verify applyProps handles focused, onInput, onSubmit, and on:* event props
+    // Verify applyProps handles focused and ignores removed on* / on:* event props
     const inputEl = doc.createElement("input")
     rootEl.appendChild(inputEl)
     const inputRenderable = inputEl.renderable as InputRenderable
-    let inputVal = ""
-    let submitVal = ""
-    let customVal = ""
+    let blockedCalls = 0
     inputEl.applyProps({
       focused: true,
-      onInput: (val: string) => {
-        inputVal = val
+      onInput: () => {
+        blockedCalls += 1
       },
-      onSubmit: (val: string) => {
-        submitVal = val
+      onSubmit: () => {
+        blockedCalls += 1
       },
-      "on:ping": (val: string) => {
-        customVal = val
+      "on:ping": () => {
+        blockedCalls += 1
       },
     })
     expect(inputRenderable.focused).toBe(true)
@@ -598,9 +600,44 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     inputRenderable.emit("input", "abc")
     inputRenderable.emit("enter", "abc")
     inputRenderable.emit("ping", "pong")
+    expect(blockedCalls).toBe(0)
+
+    // Verify addEventListener / removeEventListener handles aliases, bridged properties, ordering, once, and cleanup
+    let inputVal = ""
+    let submitVal = ""
+    const onInput = (val: unknown) => {
+      inputVal = String(val)
+    }
+    const onSubmit = (val: unknown) => {
+      submitVal = String(val)
+    }
+    inputEl.addEventListener("input", onInput)
+    inputEl.addEventListener("submit", onSubmit)
+    inputRenderable.emit("input", "abc")
+    inputRenderable.emit("enter", "abc")
     expect(inputVal).toBe("abc")
     expect(submitVal).toBe("abc")
-    expect(customVal).toBe("pong")
+    inputEl.removeEventListener("input", onInput)
+    inputEl.removeEventListener("submit", onSubmit)
+
+    const textareaEl = doc.createElement("textarea")
+    rootEl.appendChild(textareaEl)
+    const textareaRenderable = textareaEl.renderable as TextareaRenderable
+    const bridgedOrder: string[] = []
+    const firstSubmit = () => bridgedOrder.push("first")
+    const onceSubmit = () => bridgedOrder.push("once")
+    const secondSubmit = () => bridgedOrder.push("second")
+    textareaEl.addEventListener("submit", firstSubmit)
+    textareaEl.addEventListener("submit", onceSubmit, { once: true })
+    textareaEl.addEventListener("submit", secondSubmit)
+    expect(textareaRenderable.onSubmit).toBeTypeOf("function")
+    textareaRenderable.onSubmit?.({} as never)
+    textareaRenderable.onSubmit?.({} as never)
+    expect(bridgedOrder).toEqual(["first", "once", "second", "first", "second"])
+    textareaEl.removeEventListener("submit", firstSubmit)
+    expect(textareaRenderable.onSubmit).toBeTypeOf("function")
+    textareaEl.removeEventListener("submit", secondSubmit)
+    expect(textareaRenderable.onSubmit).toBeUndefined()
 
     inputEl.applyProps({ focused: false })
     expect(inputRenderable.focused).toBe(false)

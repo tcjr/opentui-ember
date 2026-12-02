@@ -75,7 +75,7 @@ export class App extends Component {
           @focused={{this.isUsernameFocused}}
           @style={{hash focusedBackgroundColor="#000000"}}
           {{on "input" this.handleUsernameChange}}
-          {{on "enter" this.handleSubmit}}
+          {{on "submit" this.handleSubmit}}
         />
       </Box>
 
@@ -85,7 +85,7 @@ export class App extends Component {
           @focused={{this.isPasswordFocused}}
           @style={{hash focusedBackgroundColor="#000000"}}
           {{on "input" this.handlePasswordChange}}
-          {{on "enter" this.handleSubmit}}
+          {{on "submit" this.handleSubmit}}
         />
       </Box>
 

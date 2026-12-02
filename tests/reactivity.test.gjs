@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import Component from "@glimmer/component"
 import { fn, hash } from "@ember/helper"
-import { on } from "@ember/modifier"
 import { cached, tracked } from "@glimmer/tracking"
 import { ManualClock } from "@opentui/core/testing"
 import {
   Box,
   Input,
   Text,
+  on,
   onAnimationTick,
   testRender,
   useKeyboard,
@@ -67,7 +67,7 @@ describe("Pure .gjs reactivity and template syntax", () => {
         <Box @id="gjs-box" @flexDirection="column" @style={{hash border=true width=30 height=8}} {{on "ping" this.handleCustom}}>
           <Badge @label="gjs" />
           <Text>Count: {{this.count}} Product: {{this.product}}</Text>
-          <Input @id="gjs-input" @focused={{true}} @onInput={{this.handleInput}} />
+          <Input @id="gjs-input" @focused={{true}} {{on "input" this.handleInput}} />
           <Text>Typed: {{this.inputValue}}</Text>
           <Box @id="btn" {{on "activate" (fn this.increment 2)}} />
         </Box>

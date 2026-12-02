@@ -39,6 +39,7 @@ import {
   Text,
   Textarea,
   Video,
+  on,
   ref,
   testRender,
   useRenderer,
@@ -192,11 +193,11 @@ describe("Ember Renderer - Native Editors & Media Renderables", () => {
           {{ref this.setInput}}
           @focused={{true}}
           @value={{this.state.value}}
-          @onKeyDown={{this.onKeyDown}}
-          @onPaste={{this.onPaste}}
-          @onInput={{this.onInput}}
-          @onChange={{this.onChange}}
-          @onSubmit={{this.onSubmit}}
+          {{on "keydown" this.onKeyDown}}
+          {{on "paste" this.onPaste}}
+          {{on "input" this.onInput}}
+          {{on "change" this.onChange}}
+          {{on "submit" this.onSubmit}}
         />
       </template>
     }
@@ -334,8 +335,8 @@ describe("Ember Renderer - Native Editors & Media Renderables", () => {
           @fit={{this.fitValue}}
           @protocol={{this.protocolValue}}
           @crop={{this.cropValue}}
-          @onLoad={{this.onLoad}}
           @style={{this.styleObj}}
+          {{on "load" this.onLoad}}
         />
       </template>
     }
@@ -450,9 +451,9 @@ describe("Ember Renderer - Native Editors & Media Renderables", () => {
           @crop={{this.state.crop}}
           @source={{this.source}}
           @maxFps={{12}}
-          @onReady={{this.onReady}}
-          @onError={{this.onError}}
           @style={{hash width=8 height=4}}
+          {{on "ready" this.onReady}}
+          {{on "error" this.onError}}
         />
       </template>
     }

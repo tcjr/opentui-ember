@@ -1,10 +1,145 @@
-import { type BaseRenderable, ImageRenderable, isRenderable, isTextNodeRenderable, TextRenderable } from "@opentui/core"
+import {
+  type BaseRenderable,
+  EditBufferRenderable,
+  EmbeddedTerminalRenderable,
+  ImageRenderable,
+  InputRenderable,
+  InputRenderableEvents,
+  isEditBufferRenderable,
+  isRenderable,
+  isTextNodeRenderable,
+  Renderable,
+  SelectRenderable,
+  SelectRenderableEvents,
+  TabSelectRenderable,
+  TabSelectRenderableEvents,
+  TextareaRenderable,
+  TextRenderable,
+  VideoRenderable,
+} from "@opentui/core"
 import { log } from "../utils/log.js"
 import { applyRenderableProp, applyRenderableProps, coerceHtmlAttributeValue } from "../utils/props.js"
 import type { OpenTUIDocument } from "./document.js"
 import { OpenTUIDocumentFragment } from "./fragment.js"
 import { NODE_TYPE, OpenTUINode } from "./node.js"
 import { isTextContainerRenderable, OpenTUITextNode, type TextNodeParentHost } from "./text-node.js"
+
+type EventBinding = { kind: "property"; prop: string } | { kind: "emitter"; event: string }
+
+interface EmitterListenerEntry {
+  event: string
+  wrapped: (...args: unknown[]) => void
+}
+
+interface BridgedListenerMeta {
+  once: boolean
+}
+
+interface BridgedPropertySlot {
+  prop: string
+  listeners: Map<(...args: unknown[]) => void, BridgedListenerMeta>
+  dispatcher: (...args: unknown[]) => void
+}
+
+const RENDERABLE_PROPERTY_EVENTS: Readonly<Record<string, string>> = {
+  mouse: "onMouse",
+  mousedown: "onMouseDown",
+  mouseup: "onMouseUp",
+  mousemove: "onMouseMove",
+  mousedrag: "onMouseDrag",
+  mousedragend: "onMouseDragEnd",
+  mousedrop: "onMouseDrop",
+  mouseover: "onMouseOver",
+  mouseout: "onMouseOut",
+  mousescroll: "onMouseScroll",
+  keydown: "onKeyDown",
+  paste: "onPaste",
+  "size-change": "onSizeChange",
+  "lifecycle-pass": "onLifecyclePass",
+}
+
+const EDIT_BUFFER_PROPERTY_EVENTS: Readonly<Record<string, string>> = {
+  "content-change": "onContentChange",
+  "cursor-change": "onCursorChange",
+}
+
+const IMAGE_PROPERTY_EVENTS: Readonly<Record<string, string>> = {
+  load: "onLoad",
+  error: "onError",
+}
+
+const VIDEO_PROPERTY_EVENTS: Readonly<Record<string, string>> = {
+  ready: "onReady",
+  error: "onError",
+  end: "onEnd",
+  play: "onPlay",
+  pause: "onPause",
+  seek: "onSeek",
+  timeupdate: "onTimeUpdate",
+}
+
+const EMBEDDED_TERMINAL_PROPERTY_EVENTS: Readonly<Record<string, string>> = {
+  data: "onData",
+  "terminal-resize": "onTerminalResize",
+  "screen-change": "onScreenChange",
+}
+
+function resolveEventBinding(renderable: BaseRenderable, type: string): EventBinding {
+  if (renderable instanceof InputRenderable) {
+    if (type === "submit") {
+      return { kind: "emitter", event: InputRenderableEvents.ENTER }
+    }
+  } else if (renderable instanceof TextareaRenderable) {
+    if (type === "submit") {
+      return { kind: "property", prop: "onSubmit" }
+    }
+  }
+
+  if (renderable instanceof SelectRenderable) {
+    if (type === "change") {
+      return { kind: "emitter", event: SelectRenderableEvents.SELECTION_CHANGED }
+    }
+    if (type === "select") {
+      return { kind: "emitter", event: SelectRenderableEvents.ITEM_SELECTED }
+    }
+  }
+
+  if (renderable instanceof TabSelectRenderable) {
+    if (type === "change") {
+      return { kind: "emitter", event: TabSelectRenderableEvents.SELECTION_CHANGED }
+    }
+    if (type === "select") {
+      return { kind: "emitter", event: TabSelectRenderableEvents.ITEM_SELECTED }
+    }
+  }
+
+  if (renderable instanceof ImageRenderable) {
+    const prop = IMAGE_PROPERTY_EVENTS[type]
+    if (prop) return { kind: "property", prop }
+  }
+
+  if (renderable instanceof VideoRenderable) {
+    const prop = VIDEO_PROPERTY_EVENTS[type]
+    if (prop) return { kind: "property", prop }
+  }
+
+  if (renderable instanceof EmbeddedTerminalRenderable) {
+    const prop = EMBEDDED_TERMINAL_PROPERTY_EVENTS[type]
+    if (prop) return { kind: "property", prop }
+  }
+
+  if (isEditBufferRenderable(renderable) || renderable instanceof EditBufferRenderable) {
+    const prop = EDIT_BUFFER_PROPERTY_EVENTS[type]
+    if (prop) return { kind: "property", prop }
+  }
+
+  if (renderable instanceof Renderable) {
+    const prop = RENDERABLE_PROPERTY_EVENTS[type]
+    if (prop) return { kind: "property", prop }
+  }
+
+  return { kind: "emitter", event: type }
+}
 
 export class OpenTUIClassList implements Iterable<string> {
   private readonly classes = new Set<string>()
@@ -82,7 +217,8 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
   private _argsCache: Record<string, unknown> = {}
   private _hasBeenMounted = false
   private readonly _attributes = new Map<string, string>()
-  private readonly _eventListeners = new Map<string, Map<(...args: unknown[]) => void, (...args: unknown[]) => void>>()
+  private readonly _eventListeners = new Map<string, Map<(...args: unknown[]) => void, EmitterListenerEntry>>()
+  private readonly _bridgedProperties = new Map<string, BridgedPropertySlot>()
 
   constructor(
     ownerDocument: OpenTUIDocument,
@@ -112,7 +248,12 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
   }
 
   public rebindDocument(targetDocument: OpenTUIDocument): void {
-    if (this._hasBeenMounted || this._childNodes.length > 0 || this._eventListeners.size > 0) {
+    if (
+      this._hasBeenMounted ||
+      this._childNodes.length > 0 ||
+      this._eventListeners.size > 0 ||
+      this._bridgedProperties.size > 0
+    ) {
       throw new Error("Cannot move renderables between native scenes")
     }
 
@@ -264,6 +405,14 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
   ): void {
     if (!this.renderable || typeof listener !== "function") return
 
+    const once = typeof options === "object" && options !== null && Boolean(options.once)
+    const binding = resolveEventBinding(this.renderable, type)
+
+    if (binding.kind === "property") {
+      this._addBridgedPropertyListener(binding.prop, listener, once)
+      return
+    }
+
     let byType = this._eventListeners.get(type)
     if (!byType) {
       byType = new Map()
@@ -271,7 +420,6 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
     }
     if (byType.has(listener)) return
 
-    const once = typeof options === "object" && options !== null && Boolean(options.once)
     const wrapped = (...args: unknown[]) => {
       if (once) {
         this.removeEventListener(type, listener, options)
@@ -279,8 +427,8 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
       listener(...args)
     }
 
-    byType.set(listener, wrapped)
-    this.renderable.on(type, wrapped)
+    byType.set(listener, { event: binding.event, wrapped })
+    this.renderable.on(binding.event, wrapped)
   }
 
   public removeEventListener(
@@ -289,11 +437,59 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
     _options?: EventListenerOptions | boolean,
   ): void {
     if (!this.renderable || typeof listener !== "function") return
+
+    const binding = resolveEventBinding(this.renderable, type)
+    if (binding.kind === "property") {
+      this._removeBridgedPropertyListener(binding.prop, listener)
+      return
+    }
+
     const byType = this._eventListeners.get(type)
-    const wrapped = byType?.get(listener)
-    if (!wrapped) return
-    byType?.delete(listener)
-    this.renderable.off(type, wrapped)
+    const entry = byType?.get(listener)
+    if (!entry) return
+    byType!.delete(listener)
+    if (byType!.size === 0) {
+      this._eventListeners.delete(type)
+    }
+    this.renderable.off(entry.event, entry.wrapped)
+  }
+
+  private _addBridgedPropertyListener(prop: string, listener: (...args: unknown[]) => void, once: boolean): void {
+    const renderable = this.renderable
+    if (!renderable) return
+
+    let slot = this._bridgedProperties.get(prop)
+    if (!slot) {
+      const listeners = new Map<(...args: unknown[]) => void, BridgedListenerMeta>()
+      const dispatcher = (...args: unknown[]) => {
+        const snapshot = Array.from(listeners.entries())
+        for (const [fn, meta] of snapshot) {
+          if (listeners.get(fn) !== meta) continue
+          if (meta.once) {
+            this._removeBridgedPropertyListener(prop, fn)
+          }
+          fn(...args)
+        }
+      }
+      slot = { prop, listeners, dispatcher }
+      this._bridgedProperties.set(prop, slot)
+      ;(renderable as unknown as Record<string, unknown>)[prop] = dispatcher
+    }
+
+    if (slot.listeners.has(listener)) return
+    slot.listeners.set(listener, { once })
+  }
+
+  private _removeBridgedPropertyListener(prop: string, listener: (...args: unknown[]) => void): void {
+    const slot = this._bridgedProperties.get(prop)
+    if (!slot || !slot.listeners.delete(listener)) return
+
+    if (slot.listeners.size === 0) {
+      this._bridgedProperties.delete(prop)
+      if (this.renderable) {
+        ;(this.renderable as unknown as Record<string, unknown>)[prop] = undefined
+      }
+    }
   }
 
   public insertAdjacentHTML(_position: string, _html: string): void {
