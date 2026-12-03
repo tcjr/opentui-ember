@@ -2,6 +2,7 @@ import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
 import { Box, createRoot, on, Text } from "@opentui/ember"
 import { CliRenderer, createCliRenderer } from "@opentui/core"
+import DemoKeys from './lib/demo-keys.gts';
 
 const COLORS = ['#1a1a2e', '#4a0e8f', '#0e4a8f', '#0e8f4a', '#8f4a0e', '#8f0e4a'];
 const LABELS = ['Click me!', 'Nice!', 'Again!', 'Keep going!', 'On fire! 🔥', 'Legend! 🏆'];
@@ -16,7 +17,10 @@ class ClickBox extends Component {
   @tracked clickCount = 0;
   @tracked isHovered = false;
 
-  onClick = () => { this.clickCount++; };
+  onClick = () => {
+    this.clickCount++;
+    console.log(`Clicked! Count is now ${this.clickCount}`);
+  };
   onMouseEnter = () => { this.isHovered = true; };
   onMouseLeave = () => { this.isHovered = false; };
 
@@ -52,6 +56,7 @@ class ClickBox extends Component {
       <Text @fg="white">{{this.label}}</Text>
       <Text @fg="white">clicks: {{this.clickCount}}</Text>
     </Box>
+    <DemoKeys />
   </template>
 }
 
