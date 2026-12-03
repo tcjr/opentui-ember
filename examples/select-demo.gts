@@ -2,8 +2,50 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import type Owner from "@ember/owner"
 import { registerDestructor } from "@ember/destroyable"
-import { bold, createCliRenderer, fg, t, type KeyEvent, type SelectOption } from "@opentui/core"
-import { Box, createRoot, on, Select, Text, useKeyboard, useRenderer } from "@opentui/ember"
+import { createCliRenderer, type KeyEvent, type SelectOption } from "@opentui/core"
+import { B, Box, Br, createRoot, on, Select, Span, Text, useKeyboard, useRenderer } from "@opentui/ember"
+
+interface StatusTextSignature {
+  Args: {
+    selectedOption: SelectOption | null
+    selectedIndex: number
+    isFocused: boolean
+    showScrollIndicator: boolean
+    showDescription: boolean
+    wrapSelection: boolean
+    lastActionText: string
+    lastActionColor: string
+  }
+}
+
+class StatusText extends Component<StatusTextSignature> {
+  <template>
+    <Text
+      @id="status-display"
+      @width={{80}}
+      @height={{8}}
+      @position="absolute"
+      @left={{5}}
+      @top={{24}}
+      @zIndex={{50}}
+    >
+      {{#if @selectedOption}}
+        <Span @fg="#00FF00">Selection: {{@selectedOption.name}} ({{@selectedOption.value}}) - Index: {{@selectedIndex}}</Span>
+      {{else}}
+        <Span @fg="#00FF00">No selection</Span>
+      {{/if}}
+      <Br />
+      <Br />
+      <Span @fg={{if @isFocused "#00FF00" "#FF0000"}}>Select element is {{if @isFocused "FOCUSED" "BLURRED"}}</Span>
+      <Br />
+      <Br />
+      <Span @fg="#CCCCCC">Scroll indicator: {{if @showScrollIndicator "on" "off"}} | Description: {{if @showDescription "on" "off"}} | Wrap: {{if @wrapSelection "on" "off"}}</Span>
+      <Br />
+      <Br />
+      <Span @fg={{@lastActionColor}}>{{@lastActionText}}</Span>
+    </Text>
+  </template>
+}
 
 export class App extends Component {
   @tracked selectedIndex = 0
@@ -37,15 +79,6 @@ export class App extends Component {
     { name: "About", description: "Learn more about this application", value: "about" },
   ]
 
-  readonly keyLegendText = t`${bold(fg("#FFFFFF")("Key Controls:"))}
-↑/↓ or j/k: Navigate items
-Shift+↑/↓ or Shift+j/k: Fast scroll
-Enter: Select item
-F: Toggle focus
-D: Toggle descriptions
-S: Toggle scroll indicator
-W: Toggle wrap selection`
-
   private resetTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(owner: Owner, args: Record<string, never>) {
@@ -61,26 +94,6 @@ W: Toggle wrap selection`
 
   get selectedOption(): SelectOption | null {
     return this.selectOptions[this.selectedIndex] ?? null
-  }
-
-  get statusText() {
-    const currentSelection = this.selectedOption
-    const selectionText = currentSelection
-      ? `Selection: ${currentSelection.name} (${currentSelection.value}) - Index: ${this.selectedIndex}`
-      : "No selection"
-    const focusText = this.isSelectFocused ? "Select element is FOCUSED" : "Select element is BLURRED"
-    const focusColor = this.isSelectFocused ? "#00FF00" : "#FF0000"
-    const scrollIndicator = this.showScrollIndicator ? "on" : "off"
-    const description = this.showDescription ? "on" : "off"
-    const wrap = this.wrapSelection ? "on" : "off"
-
-    return t`${fg("#00FF00")(selectionText)}
-
-${fg(focusColor)(focusText)}
-
-${fg("#CCCCCC")(`Scroll indicator: ${scrollIndicator} | Description: ${description} | Wrap: ${wrap}`)}
-
-${fg(this.lastActionColor)(this.lastActionText)}`
   }
 
   handleSelectionChange = (index: number, option: SelectOption | null) => {
@@ -136,7 +149,6 @@ ${fg(this.lastActionColor)(this.lastActionText)}`
     <Box @id="parent-container" @zIndex={{10}}>
       <Text
         @id="key-legend"
-        @content={{this.keyLegendText}}
         @width={{40}}
         @height={{9}}
         @position="absolute"
@@ -144,16 +156,32 @@ ${fg(this.lastActionColor)(this.lastActionText)}`
         @top={{3}}
         @zIndex={{50}}
         @fg="#AAAAAA"
-      />
-      <Text
-        @id="status-display"
-        @content={{this.statusText}}
-        @width={{80}}
-        @height={{8}}
-        @position="absolute"
-        @left={{5}}
-        @top={{24}}
-        @zIndex={{50}}
+      >
+        <B @fg="#FFFFFF">Key Controls:</B>
+        <Br />
+        ↑/↓ or j/k: Navigate items
+        <Br />
+        Shift+↑/↓ or Shift+j/k: Fast scroll
+        <Br />
+        Enter: Select item
+        <Br />
+        F: Toggle focus
+        <Br />
+        D: Toggle descriptions
+        <Br />
+        S: Toggle scroll indicator
+        <Br />
+        W: Toggle wrap selection
+      </Text>
+      <StatusText
+        @selectedOption={{this.selectedOption}}
+        @selectedIndex={{this.selectedIndex}}
+        @isFocused={{this.isSelectFocused}}
+        @showScrollIndicator={{this.showScrollIndicator}}
+        @showDescription={{this.showDescription}}
+        @wrapSelection={{this.wrapSelection}}
+        @lastActionText={{this.lastActionText}}
+        @lastActionColor={{this.lastActionColor}}
       />
     </Box>
 
