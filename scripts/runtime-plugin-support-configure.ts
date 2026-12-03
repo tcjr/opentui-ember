@@ -38,7 +38,6 @@ const defaultRuntimeModules: Record<string, RuntimeModuleEntry> = {
   "@opentui/ember/test-utils": () => import("@opentui/ember/test-utils") as Promise<Record<string, unknown>>,
   "@glimmer/component": () => import("@glimmer/component") as Promise<Record<string, unknown>>,
   "@glimmer/tracking": () => import("@glimmer/tracking") as Promise<Record<string, unknown>>,
-  "@glimmer/validator": () => import("@glimmer/validator") as Promise<Record<string, unknown>>,
   "@ember/component": () => import("@ember/component") as Promise<Record<string, unknown>>,
   "@ember/component/template-only": () =>
     import("@ember/component/template-only") as unknown as Promise<Record<string, unknown>>,

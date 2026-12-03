@@ -242,14 +242,72 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(observedDoc?.renderContext).toBe(setup.renderer)
     expect(serviceRenderer).toBe(setup.renderer)
 
-    // Verify pushGlobalDocument restores the previous document when popped
+    // Verify pushGlobalDocument restores the previous document and handles out-of-order pops cleanly
     const tempSetup = await createTestRenderer({ width: 10, height: 2 })
     trackRenderer(tempSetup.renderer)
-    const tempDoc = new OpenTUIDocument(tempSetup.renderer)
-    const restore = pushGlobalDocument(tempDoc)
-    expect((globalThis as { document?: unknown }).document).toBe(tempDoc)
-    restore()
+    const tempSetup2 = await createTestRenderer({ width: 10, height: 2 })
+    trackRenderer(tempSetup2.renderer)
+    const tempDoc1 = new OpenTUIDocument(tempSetup.renderer)
+    const tempDoc2 = new OpenTUIDocument(tempSetup2.renderer)
+    const restore1 = pushGlobalDocument(tempDoc1)
+    expect((globalThis as { document?: unknown }).document).toBe(tempDoc1)
+    const restore2 = pushGlobalDocument(tempDoc2)
+    expect((globalThis as { document?: unknown }).document).toBe(tempDoc2)
+    // Pop earlier doc first (out-of-order): top remains tempDoc2
+    restore1()
+    expect((globalThis as { document?: unknown }).document).toBe(tempDoc2)
+    // Double-pop is idempotent
+    restore1()
+    expect((globalThis as { document?: unknown }).document).toBe(tempDoc2)
+    // Pop top doc: restores observedDoc (never the already-popped tempDoc1)
+    restore2()
     expect((globalThis as { document?: unknown }).document).toBe(observedDoc)
+  })
+
+  test("pushGlobalDocument handles configurable getter-only and readonly document descriptors", async () => {
+    const setup = await createTestRenderer({ width: 10, height: 2 })
+    trackRenderer(setup.renderer)
+    const doc = new OpenTUIDocument(setup.renderer)
+    const g = globalThis as Record<string | symbol, unknown>
+    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+    const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document")
+
+    try {
+      const hostGetterDoc = { marker: "host-getter" }
+      const getter = () => hostGetterDoc
+      Object.defineProperty(globalThis, "document", { get: getter, enumerable: true, configurable: true })
+
+      const restoreGetter = pushGlobalDocument(doc)
+      expect(g.document).toBe(doc)
+      restoreGetter()
+      const restoredGetterDesc = Object.getOwnPropertyDescriptor(globalThis, "document")
+      expect(restoredGetterDesc?.get).toBe(getter)
+      expect(g.document).toBe(hostGetterDoc)
+      expect(g[stackKey]).toBeUndefined()
+
+      const hostReadonlyDoc = { marker: "host-readonly" }
+      Object.defineProperty(globalThis, "document", {
+        value: hostReadonlyDoc,
+        writable: false,
+        enumerable: true,
+        configurable: true,
+      })
+
+      const restoreReadonly = pushGlobalDocument(doc)
+      expect(g.document).toBe(doc)
+      restoreReadonly()
+      const restoredReadonlyDesc = Object.getOwnPropertyDescriptor(globalThis, "document")
+      expect(restoredReadonlyDesc?.value).toBe(hostReadonlyDoc)
+      expect(restoredReadonlyDesc?.writable).toBe(false)
+      expect(restoredReadonlyDesc?.configurable).toBe(true)
+      expect(g[stackKey]).toBeUndefined()
+    } finally {
+      if (originalDescriptor) {
+        Object.defineProperty(globalThis, "document", originalDescriptor)
+      } else {
+        delete g.document
+      }
+    }
   })
 
   test("handles comment anchors for {{#if}} and {{#each}} without adding comments to BaseRenderable", async () => {

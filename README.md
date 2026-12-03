@@ -56,7 +56,7 @@ preload = ["@opentui/ember/preload"]
 import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
-import { Box, Text, render, useKeyboard, useRenderer } from "@opentui/ember"
+import { B, Box, Text, render, useKeyboard, useRenderer } from "@opentui/ember"
 
 export default class App extends Component {
   @tracked count = 0
@@ -75,7 +75,7 @@ export default class App extends Component {
 
   <template>
     <Box @flexDirection="column" @style={{hash border=true padding=1 width=36 height=7}}>
-      <Text @bold={{true}}>OpenTUI + Ember</Text>
+      <Text><B>OpenTUI + Ember</B></Text>
       <Text>Count: {{this.count}} (press space, q to quit)</Text>
     </Box>
   </template>
@@ -131,10 +131,9 @@ Capitalized strict-mode components support typed `@args`, `...attributes`, Ember
 - **Input:** `Input`, `Textarea`, `Select`, `TabSelect`
 - **Code & Diff:** `Code`, `LineNumber`, `Diff`, `Markdown`
 - **Text Modifiers (inside `<Text>`):** `Span`, `B`, `Strong`, `I`, `Em`, `U`, `Br`, `A` (`@href`)
-- **Composition & Boundaries:**
+- **Portals & Dynamic Composition:**
   - `Portal` (`@mount={{target}}`, `@ref={{...}}`) — Renders block content into a different OpenTUI renderable container using Glimmer `{{#in-element}}`.
-  - `Dynamic` (`@component={{...}}`, `@props={{...}}`) — Dynamically renders a component class/template or registered catalogue tag name, forwarding `...attributes` and modifiers (`{{on}}`, `{{ref}}`, `{{onKey}}`, `{{onResize}}`).
-  - `ErrorBoundary` (`@component={{...}}`, `@args={{...}}`, `@onError={{...}}`, `@fallback={{...}}` or `<:fallback as |error reset|>`) — Renders `@component` in an isolated sub-root boundary and renders fallback UI on error.
+  - Use Ember's built-in `{{component}}` helper and `(element ...)` helper for dynamic component or tag rendering.
 
 Lowercase intrinsic tags (`<box>`, `<text>`, `<span>`, `<b>`, etc.) are also supported in `<template>` blocks via the headless `OpenTUIDocument` facade.
 
@@ -205,12 +204,6 @@ Always import `on` from `@opentui/ember` instead of relying on Ember's built-in 
 
 Pass `once=true` to automatically remove a listener after its first invocation: `{{on "mousedown" this.handleClick once=true}}`.
 
-`<Dynamic>` also exposes an element target so `{{on}}` works directly via `...attributes`:
-
-```gts
-<Dynamic @component="input" @props={{this.inputProps}} {{on "input" this.handleInput}} />
-```
-
 #### Supported Events
 
 Event names follow DOM-style lowercase for pointer, keyboard, form, and media events, and kebab-case for OpenTUI custom events (underlying core `EventEmitter` names such as `enter`, `selectionChanged`, and `itemSelected` also pass through):
@@ -244,9 +237,8 @@ Event names follow DOM-style lowercase for pointer, keyboard, form, and media ev
 
 #### Exceptions to `{{on}}`
 
-Two components intentionally retain `@on*` arguments:
+One component intentionally retains `@on*` arguments:
 
-- **`<ErrorBoundary @onError={{this.handleError}}>`** — `ErrorBoundary` has `Element: null` (it renders no backing OpenTUI renderable element), so element modifiers like `{{on}}` cannot attach to it.
 - **`<Code @onHighlight={{...}} @onChunks={{...}}>`** — These are synchronous or asynchronous value-returning transform callbacks (`SimpleHighlight[] | undefined | Promise<...>` / `TextChunk[] | undefined | Promise<...>`), not void event listeners.
 
 ### Custom Components (`extend` / `getComponentCatalogue`)
@@ -270,11 +262,10 @@ All lifecycle/input hooks accept a destroyable owner/component instance (`this`)
 - `onBlur(this, callback)` / `useBlur(this, callback)`
 - `useSelectionHandler(this, handler)`
 - `useTerminalDimensions(this)` — Returns tracked reactive `{ width, height }`.
-- `onAnimationTick(this, fpsOrGetter, callback, options?)` / `useAnimationTick(...)` — Reactive animation tick bound to the renderer clock (`undefined` pauses).
+- `onAnimationTick(this, fps, callback, options?)` / `useAnimationTick(...)` — Animation tick bound to the renderer clock (`undefined` or `<= 0` pauses); returns an `AnimationTickHandle` (`{ setFps(fps), stop() }`) for updating or stopping the rate.
 - `useTimeline(this, options?)`
 - Template modifiers (imported from `@opentui/ember`): `{{on event handler once=true}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
 
-### Plugin Slots & Scrollback
+### Scrollback
 
-- `Slot`, `createSlot`, `createEmberSlotRegistry`, `createTreeSlot` — Typed Ember plugin slots backed by `@opentui/core`'s `SlotRegistry` and `SlotTree`.
 - `createScrollbackWriter(target, options?)`, `writeEmberToScrollback(renderer, target, options?)` — Offscreen scrollback commit helpers with tracked snapshot dimensions.

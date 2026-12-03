@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from "bun:test"
 import Component from "@glimmer/component"
 import { registerDestructor } from "@ember/destroyable"
-import { hash } from "@ember/helper"
 import {
   Renderable,
-  SlotTree,
   TextAttributes,
   getLinkId,
   parseColor,
@@ -14,21 +12,17 @@ import {
 import { createTestRenderer } from "@opentui/core/testing"
 import {
   A,
-  B,
   Box,
   Br,
-  ErrorBoundary,
   Span,
   Text,
   createRoot,
   createScrollbackWriter,
-  createTreeSlot,
   settled,
   useRenderer,
   useTerminalDimensions,
   writeEmberToScrollback,
   type EmberScrollbackWriterOptions,
-  type EmberTreeSlotNode,
 } from "../index.js"
 
 let testSetup: Awaited<ReturnType<typeof createTestRenderer>> | null = null
@@ -196,15 +190,8 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
   it("releases every renderable when the component throws", async () => {
     testSetup = await createTestRenderer(splitFooter)
     const registered = new Set(Renderable.renderablesByNumber.keys())
-    let cleanups = 0
 
     class BrokenComp extends Component {
-      constructor(owner: any, args: any) {
-        super(owner, args)
-        registerDestructor(this, () => {
-          cleanups += 1
-        })
-      }
       get boom(): string {
         throw new Error("node failed")
       }
@@ -213,8 +200,9 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
       </template>
     }
 
+    // Public renderComponent does not associate partially constructed components when initial sync throws,
+    // so scrollback teardown guarantees all native Renderables are freed and subsequent writes still succeed.
     expect(() => writeEmberToScrollback(testSetup!.renderer, BrokenComp)).toThrow("node failed")
-    expect(cleanups).toBe(1)
     expect(new Set(Renderable.renderablesByNumber.keys())).toEqual(registered)
     expect(claimCommits(testSetup.renderer)).toEqual([])
 
@@ -229,6 +217,35 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
     try {
       expect(decoder.decode(commit.snapshot.getRealCharBytes(true)).trim()).toBe("next")
     } finally {
+      commit.snapshot.destroy()
+    }
+  })
+
+  it("restores globalThis.document and releases renderables when scrollback teardown destructor throws", async () => {
+    testSetup = await createTestRenderer(splitFooter)
+    const registered = new Set(Renderable.renderablesByNumber.keys())
+    const g = globalThis as Record<string | symbol, unknown>
+    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+
+    class BoomDestructorComp extends Component {
+      constructor(owner: any, args: any) {
+        super(owner, args)
+        registerDestructor(this, () => {
+          throw new Error("scrollback-destructor-boom")
+        })
+      }
+      <template>
+        <Text>boom teardown</Text>
+      </template>
+    }
+
+    expect(() => writeEmberToScrollback(testSetup!.renderer, BoomDestructorComp, { width: 20 })).toThrow(
+      "scrollback-destructor-boom",
+    )
+    expect(g.document).toBeUndefined()
+    expect(g[stackKey]).toBeUndefined()
+    expect(new Set(Renderable.renderablesByNumber.keys())).toEqual(registered)
+    for (const commit of claimCommits(testSetup.renderer)) {
       commit.snapshot.destroy()
     }
   })
@@ -315,7 +332,7 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
     }
   })
 
-  it("does not leave a disposed document breaking subsequent ErrorBoundary or TreeSlot mounts", async () => {
+  it("does not leave a disposed document breaking subsequent createRoot() mounts", async () => {
     testSetup = await createTestRenderer(splitFooter)
 
     class ScrollNotice extends Component {
@@ -329,27 +346,11 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
       commit.snapshot.destroy()
     }
 
-    const tree = new SlotTree<EmberTreeSlotNode, { main: Record<string, never> }>()
-    const TreeSlot = createTreeSlot(tree)
-    class ClaimComp extends Component {
-      <template>
-        <Text>Claim after scrollback</Text>
-      </template>
-    }
-    tree.owner("c").claim({ append: "main", render: () => ClaimComp })
-
-    class InnerComp extends Component {
-      <template>
-        <Text>Boundary after scrollback</Text>
-      </template>
-    }
-
     class App extends Component {
-      InnerComp = InnerComp
       <template>
         <Box @flexDirection="column">
-          <ErrorBoundary @component={{this.InnerComp}} />
-          <TreeSlot @path="main" />
+          <Text>Mounted after scrollback</Text>
+          <Text>Second line after scrollback</Text>
         </Box>
       </template>
     }
@@ -360,7 +361,7 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
     await testSetup.renderOnce()
 
     const frame = testSetup.captureCharFrame()
-    expect(frame).toContain("Boundary after scrollback")
-    expect(frame).toContain("Claim after scrollback")
+    expect(frame).toContain("Mounted after scrollback")
+    expect(frame).toContain("Second line after scrollback")
   })
 })

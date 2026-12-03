@@ -1,7 +1,5 @@
-import { capabilities, on as emberOn, setModifierManager } from "@ember/modifier"
-import type { Arguments, ModifierManager } from "@glimmer/interfaces"
+import { capabilities, on as emberOn, setModifierManager, type ModifierManager } from "@ember/modifier"
 import type { ModifierLike } from "@glint/template"
-import type { DirectInvokable, ModifierReturn, NamedArgs } from "@glint/template/-private/integration"
 import type {
   BaseRenderable,
   CliRenderer,
@@ -33,6 +31,11 @@ import type {
 import { OpenTUIElement } from "../dom/element.js"
 import { onResize as registerOnResizeHook } from "./lifecycle.js"
 
+interface TemplateArgs {
+  positional: readonly unknown[]
+  named: Record<string, unknown>
+}
+
 function resolveCliRenderer(element: unknown): CliRenderer | undefined {
   if (!(element instanceof OpenTUIElement)) {
     return undefined
@@ -59,7 +62,7 @@ type RefCallback<El> =
         : (element: El) => void
       : (element: El) => void
 
-type RefModifierClass = abstract new <El extends Element = Element>() => InstanceType<
+export type RefModifier = abstract new <El extends Element = Element>() => InstanceType<
   ModifierLike<{
     Element: El
     Args: {
@@ -68,12 +71,6 @@ type RefModifierClass = abstract new <El extends Element = Element>() => Instanc
     }
   }>
 >
-
-type RefModifierCall = DirectInvokable<
-  <El extends Element>(element: El, callback: RefCallback<El> | undefined) => ModifierReturn
->
-
-export interface RefModifier extends RefModifierClass, RefModifierCall {}
 
 interface RefModifierState {
   element: unknown
@@ -85,7 +82,7 @@ const refModifierManager: ModifierManager<RefModifierState> = {
   createModifier(): RefModifierState {
     return { element: undefined, lastCallback: undefined }
   },
-  installModifier(state: RefModifierState, element: Element, args: Arguments): void {
+  installModifier(state: RefModifierState, element: Element, args: TemplateArgs): void {
     state.element = element
     const callback = args.positional[0]
     if (typeof callback === "function") {
@@ -94,7 +91,7 @@ const refModifierManager: ModifierManager<RefModifierState> = {
       state.lastCallback(target)
     }
   },
-  updateModifier(state: RefModifierState, args: Arguments): void {
+  updateModifier(state: RefModifierState, args: TemplateArgs): void {
     const callback = args.positional[0]
     if (callback !== state.lastCallback) {
       state.lastCallback = typeof callback === "function" ? (callback as (value: unknown) => void) : undefined
@@ -123,7 +120,7 @@ export interface OnKeyModifierOptions {
   release?: boolean
 }
 
-type OnKeyModifierClass = abstract new <El extends Element = Element>() => InstanceType<
+export type OnKeyModifier = abstract new <El extends Element = Element>() => InstanceType<
   ModifierLike<{
     Element: El
     Args: {
@@ -133,29 +130,13 @@ type OnKeyModifierClass = abstract new <El extends Element = Element>() => Insta
   }>
 >
 
-type OnKeyModifierCall = DirectInvokable<{
-  <El extends Element>(
-    element: El,
-    callback: (key: KeyEvent) => void,
-    options?: NamedArgs<OnKeyModifierOptions>,
-  ): ModifierReturn
-  <El extends Element>(
-    element: El,
-    keyName: string,
-    callback: (key: KeyEvent) => void,
-    options?: NamedArgs<OnKeyModifierOptions>,
-  ): ModifierReturn
-}>
-
-export interface OnKeyModifier extends OnKeyModifierClass, OnKeyModifierCall {}
-
 interface OnKeyModifierState {
   renderer: CliRenderer | undefined
   listener: ((key: KeyEvent) => void) | undefined
   includeRelease: boolean
 }
 
-function bindKeyListener(state: OnKeyModifierState, renderer: CliRenderer, args: Arguments): void {
+function bindKeyListener(state: OnKeyModifierState, renderer: CliRenderer, args: TemplateArgs): void {
   const first = args.positional[0]
   const second = args.positional[1]
   const keyName = typeof first === "string" ? first : undefined
@@ -183,7 +164,7 @@ function bindKeyListener(state: OnKeyModifierState, renderer: CliRenderer, args:
   state.includeRelease = includeRelease
 }
 
-function attachKeyListener(state: OnKeyModifierState, element: unknown, args: Arguments): void {
+function attachKeyListener(state: OnKeyModifierState, element: unknown, args: TemplateArgs): void {
   const renderer = resolveCliRenderer(element)
   if (!renderer) return
 
@@ -206,10 +187,10 @@ const onKeyModifierManager: ModifierManager<OnKeyModifierState> = {
   createModifier(): OnKeyModifierState {
     return { renderer: undefined, listener: undefined, includeRelease: false }
   },
-  installModifier(state: OnKeyModifierState, element: Element, args: Arguments): void {
+  installModifier(state: OnKeyModifierState, element: Element, args: TemplateArgs): void {
     attachKeyListener(state, element, args)
   },
-  updateModifier(state: OnKeyModifierState, args: Arguments): void {
+  updateModifier(state: OnKeyModifierState, args: TemplateArgs): void {
     const renderer = state.renderer
     detachKeyListener(state)
     if (renderer) {
@@ -235,20 +216,20 @@ export interface OnResizeModifierOptions {
 }
 
 export type OnResizeHookAndModifier = ((target: object, callback: (width: number, height: number) => void) => void) &
-  DirectInvokable<
-    <El extends Element>(
-      element: El,
-      callback: (width: number, height: number) => void,
-      options?: NamedArgs<OnResizeModifierOptions>,
-    ) => ModifierReturn
-  >
+  ModifierLike<{
+    Element: Element
+    Args: {
+      Named: OnResizeModifierOptions
+      Positional: [callback: (width: number, height: number) => void]
+    }
+  }>
 
 interface OnResizeModifierState {
   element: unknown
   cleanup: (() => void) | undefined
 }
 
-function attachResizeListener(state: OnResizeModifierState, element: unknown, args: Arguments): void {
+function attachResizeListener(state: OnResizeModifierState, element: unknown, args: TemplateArgs): void {
   const callback = args.positional[0]
   if (typeof callback !== "function") return
   const cb = callback as (width: number, height: number) => void
@@ -279,11 +260,11 @@ const onResizeModifierManager: ModifierManager<OnResizeModifierState> = {
   createModifier(): OnResizeModifierState {
     return { element: undefined, cleanup: undefined }
   },
-  installModifier(state: OnResizeModifierState, element: Element, args: Arguments): void {
+  installModifier(state: OnResizeModifierState, element: Element, args: TemplateArgs): void {
     state.element = element
     attachResizeListener(state, element, args)
   },
-  updateModifier(state: OnResizeModifierState, args: Arguments): void {
+  updateModifier(state: OnResizeModifierState, args: TemplateArgs): void {
     state.cleanup?.()
     state.cleanup = undefined
     attachResizeListener(state, state.element, args)
@@ -431,7 +412,7 @@ export type OpenTUIEventHandler<El, Name extends string> = Name extends keyof Op
     : (...args: any[]) => void
   : (...args: any[]) => void
 
-type OpenTUIOnModifierClass = abstract new <
+export type OpenTUIOnModifier = abstract new <
   El extends Element = Element,
   Name extends OpenTUIEventName<El> = OpenTUIEventName<El>,
 >() => InstanceType<
@@ -443,16 +424,5 @@ type OpenTUIOnModifierClass = abstract new <
     }
   }>
 >
-
-type OpenTUIOnModifierCall = DirectInvokable<
-  <El extends Element, Name extends OpenTUIEventName<El>>(
-    element: El,
-    name: Name,
-    callback: OpenTUIEventHandler<El, Name>,
-    options?: NamedArgs<OnModifierOptions>,
-  ) => ModifierReturn
->
-
-export interface OpenTUIOnModifier extends OpenTUIOnModifierClass, OpenTUIOnModifierCall {}
 
 export const on = emberOn as unknown as OpenTUIOnModifier

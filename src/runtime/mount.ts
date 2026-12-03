@@ -59,27 +59,36 @@ export function createRoot(renderer: CliRenderer): EmberRoot {
     doc = null
     restoreDocument = null
 
-    if (resultToDestroy || ownerToDestroy) {
-      run(() => {
-        resultToDestroy?.destroy()
-        if (ownerToDestroy) {
-          destroy(ownerToDestroy)
+    try {
+      if (resultToDestroy || ownerToDestroy) {
+        run(() => {
+          try {
+            resultToDestroy?.destroy()
+          } finally {
+            if (ownerToDestroy) {
+              destroy(ownerToDestroy)
+            }
+          }
+        })
+      }
+    } finally {
+      try {
+        try {
+          if (rootElementToClear) {
+            rootElementToClear.innerHTML = ""
+          }
+        } finally {
+          if (docToFlush) {
+            docToFlush.flushPendingDestroys()
+            if (renderer.isDestroyed) {
+              docToFlush.markDisposed()
+            }
+          }
         }
-      })
-    }
-
-    if (rootElementToClear) {
-      rootElementToClear.innerHTML = ""
-    }
-
-    if (docToFlush) {
-      docToFlush.flushPendingDestroys()
-      if (renderer.isDestroyed) {
-        docToFlush.markDisposed()
+      } finally {
+        restoreToRun?.()
       }
     }
-
-    restoreToRun?.()
   }
 
   const renderIntoRoot = (component: EmberComponent, args?: Record<string, unknown>): void => {
@@ -102,13 +111,16 @@ export function createRoot(renderer: CliRenderer): EmberRoot {
     } else if (currentResult) {
       const previous = currentResult
       currentResult = null
-      run(() => {
-        previous.destroy()
-      })
-      rootElement.innerHTML = ""
-      doc.flushPendingDestroys()
-      // Use a fresh root wrapper so ember-source's RENDER_CACHE does not retain a detached firstNode anchor.
-      rootElement = doc.wrapRootRenderable(renderer.root)
+      try {
+        run(() => {
+          previous.destroy()
+        })
+      } finally {
+        rootElement.innerHTML = ""
+        doc.flushPendingDestroys()
+        // Use a fresh root wrapper so ember-source's RENDER_CACHE does not retain a detached firstNode anchor.
+        rootElement = doc.wrapRootRenderable(renderer.root)
+      }
     }
 
     let mounting = true
@@ -127,7 +139,6 @@ export function createRoot(renderer: CliRenderer): EmberRoot {
       currentResult = renderComponent(component, {
         into: rootElement as unknown as Element,
         owner,
-        env: { document: doc },
         args,
       })
     } catch (error) {

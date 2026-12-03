@@ -1,5 +1,8 @@
+import { getComponentTemplate } from "@ember/component"
 import { destroy } from "@ember/destroyable"
+import { renderComponent } from "@ember/renderer"
 import { run } from "@ember/runloop"
+import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import {
   BoxRenderable,
@@ -9,12 +12,21 @@ import {
   type ScrollbackSnapshot,
   type ScrollbackWriter,
 } from "@opentui/core"
-import { isEmberComponent, renderIsolatedComponent } from "./components/sub-root.js"
 import { OpenTUIDocument } from "./dom/document.js"
 import { OpenTUIElement } from "./dom/element.js"
 import { installDOMShims } from "./dom/shims.js"
 import type { EmberComponent } from "./runtime/mount.js"
 import { OpenTUIOwner } from "./runtime/owner.js"
+
+function isEmberComponent(value: unknown): value is EmberComponent {
+  if ((typeof value !== "object" && typeof value !== "function") || value === null) {
+    return false
+  }
+  if (getComponentTemplate(value)) {
+    return true
+  }
+  return typeof value === "function" && value.prototype instanceof Component
+}
 
 interface SnapshotRendererBinding {
   renderer: CliRenderer
@@ -162,15 +174,8 @@ export function createScrollbackWriter(
     })
     Object.defineProperty(snapshotRenderer.renderer, "root", { value: root, enumerable: true, configurable: true })
 
-    const g = globalThis as Record<string | symbol, unknown>
-    const shimMarker = Symbol.for("@opentui/ember/dom-document-shim")
-    const hadPrevDocument = "document" in g
-    const prevDocument = g.document
-    const hadShimMarker = shimMarker in g
-    const prevShimMarker = g[shimMarker]
-
     const doc = new OpenTUIDocument(snapshotRenderer.renderer)
-    const restoreShims = installDOMShims(doc) as unknown
+    const restoreShims = installDOMShims(doc)
     const rootElement = new OpenTUIElement(doc, "box", root)
     const owner = Reflect.construct(OpenTUIOwner, [snapshotRenderer.renderer, ctx.renderContext, doc]) as OpenTUIOwner
 
@@ -183,25 +188,23 @@ export function createScrollbackWriter(
       }
       disposed = true
 
-      run(() => {
-        renderResult?.destroy()
-        destroy(owner)
-      })
-      doc.flushPendingDestroys()
-      doc.markDisposed()
-
-      if (typeof restoreShims === "function") {
-        ;(restoreShims as () => void)()
-      } else if (g.document === doc) {
-        if (hadPrevDocument) {
-          g.document = prevDocument
-        } else {
-          delete g.document
-        }
-        if (hadShimMarker) {
-          g[shimMarker] = prevShimMarker
-        } else {
-          delete g[shimMarker]
+      try {
+        run(() => {
+          try {
+            renderResult?.destroy()
+          } finally {
+            destroy(owner)
+          }
+        })
+      } finally {
+        try {
+          try {
+            doc.flushPendingDestroys()
+          } finally {
+            doc.markDisposed()
+          }
+        } finally {
+          restoreShims()
         }
       }
     }
@@ -213,10 +216,9 @@ export function createScrollbackWriter(
           : target
       const args = options.args ? { scrollback: ctx, ...options.args } : { scrollback: ctx }
 
-      renderResult = renderIsolatedComponent(component, {
+      renderResult = renderComponent(component, {
         into: rootElement as unknown as Element,
         owner,
-        env: { document: doc },
         args,
       })
 
@@ -230,8 +232,11 @@ export function createScrollbackWriter(
         teardown,
       }
     } catch (error) {
-      teardown()
-      root.destroyRecursively()
+      try {
+        teardown()
+      } finally {
+        root.destroyRecursively()
+      }
       throw error
     }
   }

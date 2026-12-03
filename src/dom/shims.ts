@@ -6,45 +6,99 @@ import { OpenTUINode } from "./node.js"
 import { OpenTUITextNode } from "./text-node.js"
 
 const DOCUMENT_SHIM_MARKER = Symbol.for("@opentui/ember/dom-document-shim")
+const DOCUMENT_SHIM_STACK = Symbol.for("@opentui/ember/dom-document-stack")
 
-export interface GlobalDocumentSnapshot {
-  hadDocument: boolean
-  previousDocument: unknown
-  previousMarker: unknown
+interface DocumentStackEntry {
+  doc: OpenTUIDocument
+}
+
+interface DocumentShimState {
+  stack: DocumentStackEntry[]
+  hasOriginalDescriptor: boolean
+  originalDescriptor: PropertyDescriptor | undefined
+}
+
+function setGlobalDocument(
+  g: Record<string | symbol, unknown>,
+  doc: OpenTUIDocument,
+  descriptor: PropertyDescriptor | undefined,
+): void {
+  if (!descriptor || descriptor.configurable) {
+    Object.defineProperty(g, "document", {
+      value: doc,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    })
+    return
+  }
+
+  if (descriptor.writable) {
+    g.document = doc
+    return
+  }
+
+  throw new TypeError("Cannot override non-configurable, non-writable globalThis.document")
 }
 
 export function pushGlobalDocument(activeDocument: OpenTUIDocument): () => void {
   const g = globalThis as Record<string | symbol, unknown>
-  const snapshot: GlobalDocumentSnapshot = {
-    hadDocument: "document" in g,
-    previousDocument: g.document,
-    previousMarker: g[DOCUMENT_SHIM_MARKER],
+  const existingState = g[DOCUMENT_SHIM_STACK] as DocumentShimState | undefined
+  const currentDescriptor = Object.getOwnPropertyDescriptor(g, "document")
+
+  let state = existingState
+  if (!state) {
+    if (currentDescriptor && !currentDescriptor.configurable && !currentDescriptor.writable) {
+      return () => {}
+    }
+
+    state = {
+      stack: [],
+      hasOriginalDescriptor: currentDescriptor !== undefined,
+      originalDescriptor: currentDescriptor,
+    }
   }
 
-  if (typeof g.document === "undefined" || g[DOCUMENT_SHIM_MARKER] === true) {
-    g.document = activeDocument
-    g[DOCUMENT_SHIM_MARKER] = true
+  setGlobalDocument(g, activeDocument, currentDescriptor)
+
+  const entry: DocumentStackEntry = { doc: activeDocument }
+  if (!existingState) {
+    g[DOCUMENT_SHIM_STACK] = state
   }
+  state.stack.push(entry)
+  g[DOCUMENT_SHIM_MARKER] = true
 
-  return () => restoreGlobalDocument(snapshot, activeDocument)
-}
+  let popped = false
+  return () => {
+    if (popped) {
+      return
+    }
+    popped = true
 
-export function restoreGlobalDocument(snapshot: GlobalDocumentSnapshot, expectedDocument?: OpenTUIDocument): void {
-  const g = globalThis as Record<string | symbol, unknown>
-  if (expectedDocument !== undefined && g.document !== expectedDocument) {
-    return
-  }
+    const currentState = g[DOCUMENT_SHIM_STACK] as DocumentShimState | undefined
+    if (!currentState) {
+      return
+    }
 
-  if (snapshot.previousMarker === undefined) {
+    const index = currentState.stack.indexOf(entry)
+    if (index !== -1) {
+      currentState.stack.splice(index, 1)
+    }
+
+    if (currentState.stack.length > 0) {
+      const nextDocument = currentState.stack[currentState.stack.length - 1]!.doc
+      setGlobalDocument(g, nextDocument, Object.getOwnPropertyDescriptor(g, "document"))
+      g[DOCUMENT_SHIM_MARKER] = true
+      return
+    }
+
+    delete g[DOCUMENT_SHIM_STACK]
     delete g[DOCUMENT_SHIM_MARKER]
-  } else {
-    g[DOCUMENT_SHIM_MARKER] = snapshot.previousMarker
-  }
-
-  if (!snapshot.hadDocument || snapshot.previousDocument === undefined) {
-    delete g.document
-  } else {
-    g.document = snapshot.previousDocument
+    if (currentState.hasOriginalDescriptor && currentState.originalDescriptor) {
+      Object.defineProperty(g, "document", currentState.originalDescriptor)
+    } else {
+      delete g.document
+    }
   }
 }
 

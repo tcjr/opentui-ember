@@ -216,14 +216,11 @@ function writeTypecheckFixture(consumerDir: string): void {
   writeFileSync(
     join(consumerDir, "fixture.gts"),
     `import Component from "@glimmer/component"
-import type { TOC } from "@ember/component/template-only"
 import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
 import type { BoxRenderable, TextRenderable } from "@opentui/core"
 import {
   Box,
-  Dynamic,
-  ErrorBoundary,
   Portal,
   Text,
   ref,
@@ -231,14 +228,6 @@ import {
   useKeyboard,
   useRenderer,
 } from ${JSON.stringify(packageJson.name)}
-
-const Fallback: TOC<{ Args: { error: Error; reset: () => void } }> = <template>
-  <Text>Error: {{@error.message}}</Text>
-</template>
-
-const Child: TOC<{ Args: { label: string } }> = <template>
-  <Text>Dynamic child: {{@label}}</Text>
-</template>
 
 export class ConsumerApp extends Component {
   @tracked count = 0
@@ -258,8 +247,6 @@ export class ConsumerApp extends Component {
   <template>
     <Box @flexDirection="column" @style={{hash border=true width=24 height=8}}>
       <Text>Count: {{this.count}}</Text>
-      <Dynamic @component={{Child}} @props={{hash label="ok"}} />
-      <ErrorBoundary @component={{Child}} @args={{hash label="safe"}} @fallback={{Fallback}} />
       <Portal>
         <Text>Overlay</Text>
       </Portal>

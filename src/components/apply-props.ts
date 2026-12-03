@@ -1,10 +1,13 @@
-import { capabilities, setModifierManager } from "@ember/modifier"
-import type { Arguments, ModifierManager } from "@glimmer/interfaces"
+import { capabilities, setModifierManager, type ModifierManager } from "@ember/modifier"
 import type { ModifierLike } from "@glint/template"
-import type { DirectInvokable, ModifierReturn } from "@glint/template/-private/integration"
 import { OpenTUIElement } from "../dom/element.js"
 
-type ApplyPropsModifierClass = abstract new <El extends Element = Element>() => InstanceType<
+interface TemplateArgs {
+  positional: readonly unknown[]
+  named: Record<string, unknown>
+}
+
+export type ApplyPropsModifier = abstract new <El extends Element = Element>() => InstanceType<
   ModifierLike<{
     Element: El
     Args: {
@@ -14,17 +17,11 @@ type ApplyPropsModifierClass = abstract new <El extends Element = Element>() => 
   }>
 >
 
-type ApplyPropsModifierCall = DirectInvokable<
-  <El extends Element>(element: El, props?: Record<string, unknown>, named?: Record<string, unknown>) => ModifierReturn
->
-
-export interface ApplyPropsModifier extends ApplyPropsModifierClass, ApplyPropsModifierCall {}
-
 interface ApplyPropsState {
   element: OpenTUIElement | null
 }
 
-function collectProps(args: Arguments): Record<string, unknown> {
+function collectProps(args: TemplateArgs): Record<string, unknown> {
   const nextProps: Record<string, unknown> = {}
   const positionalProps = args.positional[0]
   if (typeof positionalProps === "object" && positionalProps !== null) {
@@ -45,13 +42,13 @@ const applyPropsModifierManager: ModifierManager<ApplyPropsState> = {
   createModifier(): ApplyPropsState {
     return { element: null }
   },
-  installModifier(state: ApplyPropsState, element: Element, args: Arguments): void {
+  installModifier(state: ApplyPropsState, element: Element, args: TemplateArgs): void {
     if (element instanceof OpenTUIElement) {
       state.element = element
       element.applyProps(collectProps(args))
     }
   },
-  updateModifier(state: ApplyPropsState, args: Arguments): void {
+  updateModifier(state: ApplyPropsState, args: TemplateArgs): void {
     if (state.element) {
       state.element.applyProps(collectProps(args))
     }

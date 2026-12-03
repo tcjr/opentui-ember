@@ -6,12 +6,12 @@ import { precompileTemplate } from "@ember/template-compilation"
 import type { ComponentLike } from "@glint/template"
 import { tracked } from "@glimmer/tracking"
 import type { BaseRenderable, BoxRenderable, ScrollBoxRenderable } from "@opentui/core"
-import { createTestRenderer, createSpy } from "@opentui/core/testing"
-import { Box, Dynamic, Portal, ScrollBox, Text, on, ref, testRender } from "../index.js"
+import { createTestRenderer } from "@opentui/core/testing"
+import { Box, Portal, ScrollBox, Text, ref, testRender } from "../index.js"
 
 let testSetup: Awaited<ReturnType<typeof testRender>> | undefined
 
-describe("Ember Renderer - Dynamic, {{component}}, and Portal", () => {
+describe("Ember Renderer - {{component}} and Portal", () => {
   afterEach(async () => {
     if (testSetup) {
       if (!testSetup.renderer.isDestroyed) {
@@ -22,100 +22,7 @@ describe("Ember Renderer - Dynamic, {{component}}, and Portal", () => {
     }
   })
 
-  describe("<Dynamic> and {{component}}", () => {
-    it("handles undefined, string tags, component classes, and switches between them", async () => {
-      class BadgeA extends Component<{ Args: { label: string } }> {
-        <template>
-          <Text>BadgeA:{{@label}}</Text>
-        </template>
-      }
-      class BadgeB extends Component<{ Args: { label: string } }> {
-        <template>
-          <Text>BadgeB:{{@label}}</Text>
-        </template>
-      }
-
-      class DynamicState {
-        @tracked target: any = undefined
-        @tracked props: Record<string, unknown> = { label: "one", fg: "red" }
-      }
-      const state = new DynamicState()
-
-      class App extends Component {
-        state = state
-
-        <template>
-          <Box @id="dyn-host" @flexDirection="column">
-            <Dynamic @component={{this.state.target}} @props={{this.state.props}}>
-              Ignored or text
-            </Dynamic>
-          </Box>
-        </template>
-      }
-
-      testSetup = await testRender(App, { width: 30, height: 6 })
-      await testSetup.renderOnce()
-      const host = testSetup.renderer.root.getRenderable("dyn-host") as BoxRenderable
-      expect(host.getChildren()).toHaveLength(0)
-
-      state.target = "text"
-      await testSetup.settled()
-      await testSetup.renderOnce()
-      expect(testSetup.captureCharFrame()).toContain("Ignored or text")
-
-      state.target = BadgeA
-      await testSetup.settled()
-      await testSetup.renderOnce()
-      expect(testSetup.captureCharFrame()).toContain("BadgeA:one")
-
-      state.props = { label: "two", fg: "blue" }
-      state.target = BadgeB
-      await testSetup.settled()
-      await testSetup.renderOnce()
-      expect(testSetup.captureCharFrame()).toContain("BadgeB:two")
-
-      state.target = undefined
-      await testSetup.settled()
-      await testSetup.renderOnce()
-      expect(host.getChildren()).toHaveLength(0)
-    })
-
-    it("passes event handlers via {{on}} to Dynamic input and switches false {{#if}} between text and box", async () => {
-      const onInputSpy = createSpy()
-
-      class SwitchState {
-        @tracked tag: "text" | "box" = "text"
-        @tracked showNested = false
-      }
-      const state = new SwitchState()
-
-      class App extends Component {
-        state = state
-        inputProps = { focused: true }
-        handleInput = (val: string) => {
-          onInputSpy(val)
-        }
-
-        <template>
-          <Box @flexDirection="column">
-            <Dynamic @component="input" @props={{this.inputProps}} {{on "input" this.handleInput}} />
-            <Dynamic @component={{this.state.tag}}>
-              {{#if this.state.showNested}}Never rendered{{/if}}
-            </Dynamic>
-          </Box>
-        </template>
-      }
-
-      testSetup = await testRender(App, { width: 25, height: 6 })
-      await testSetup.mockInput.typeText("test")
-      expect(onInputSpy.callCount()).toBe(4)
-      expect(onInputSpy.calls[3]?.[0]).toBe("test")
-
-      state.tag = "box"
-      await testSetup.settled()
-      await testSetup.renderOnce()
-    })
-
+  describe("{{component}}", () => {
     it("supports Ember's built-in {{component}} helper", async () => {
       const First = setComponentTemplate(
         precompileTemplate(`<Text>Helper First</Text>`, { strictMode: true, scope: () => ({ Text }) }),

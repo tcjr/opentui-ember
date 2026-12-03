@@ -123,13 +123,9 @@ describe("Pure .gjs reactivity and template syntax", () => {
           keys.push(key.name)
         })
 
-        onAnimationTick(
-          this,
-          () => this.fps,
-          (_dt, tickCount) => {
-            this.ticks += tickCount
-          },
-        )
+        onAnimationTick(this, this.fps, (_dt, tickCount) => {
+          this.ticks += tickCount
+        })
       }
 
       <template>

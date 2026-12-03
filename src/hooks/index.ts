@@ -13,6 +13,7 @@ export {
   useSelectionHandler,
   useTerminalDimensions,
   useTimeline,
+  type AnimationTickHandle,
   type TerminalDimensions,
   type UseKeyboardOptions,
 } from "./lifecycle.js"

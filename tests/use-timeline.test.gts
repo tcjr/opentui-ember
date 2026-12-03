@@ -2,8 +2,8 @@ import { expect, test } from "bun:test"
 import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import { createTimeline, type Timeline } from "@opentui/core"
-import { ManualClock } from "@opentui/core/testing"
-import { Text, onAnimationTick, testRender, useTimeline } from "../index.js"
+import { createTestRenderer, ManualClock } from "@opentui/core/testing"
+import { Text, createRoot, onAnimationTick, testRender, useTimeline } from "../index.js"
 
 test("createTimeline without a renderer animates after testRender()", async () => {
   const clock = new ManualClock()
@@ -70,26 +70,18 @@ test("useTimeline keeps roots independent; createTimeline() without a renderer f
   }
 })
 
-test("onAnimationTick updates on the tick's own frame and pauses with an undefined rate", async () => {
+test("onAnimationTick updates on the tick's own frame and pauses with an undefined or non-positive rate", async () => {
   const clock = new ManualClock()
-
-  class TickState {
-    @tracked fps: number | undefined = 20
-  }
-  const tickState = new TickState()
+  let handle: ReturnType<typeof onAnimationTick> | undefined
 
   class App extends Component {
     @tracked count = 0
 
     constructor(owner: any, args: any) {
       super(owner, args)
-      onAnimationTick(
-        this,
-        () => tickState.fps,
-        (_deltaTime, ticks) => {
-          this.count += ticks
-        },
-      )
+      handle = onAnimationTick(this, 20, (_deltaTime, ticks) => {
+        this.count += ticks
+      })
     }
 
     <template>
@@ -115,17 +107,99 @@ test("onAnimationTick updates on the tick's own frame and pauses with an undefin
     }
 
     const playing = await runWindow()
-    tickState.fps = undefined
+    handle!.setFps(undefined)
     await setup.settled()
     const paused = await runWindow()
 
-    expect({ playing, paused, timers: clock.pendingTimerCount }).toEqual({
+    // Non-positive, non-finite, and subnormal underflow rates also stay paused
+    handle!.setFps(0)
+    handle!.setFps(-5)
+    handle!.setFps(Number.NaN)
+    handle!.setFps(Number.MIN_VALUE)
+    const stillPaused = await runWindow()
+
+    // stop() permanently stops the handle
+    handle!.stop()
+    handle!.setFps(20)
+    const afterStop = await runWindow()
+
+    expect({ playing, paused, stillPaused, afterStop, timers: clock.pendingTimerCount }).toEqual({
       playing: [21, "20"],
       paused: [0, "20"],
+      stillPaused: [0, "20"],
+      afterStop: [0, "20"],
       timers: 0,
     })
   } finally {
     setup.renderer.destroy()
+    await setup.renderer.closed
+  }
+})
+
+test("onAnimationTick guards destroyed targets and preserves active subscription on RangeError", async () => {
+  const clock = new ManualClock()
+  const setup = await createTestRenderer({ width: 10, height: 1, clock, targetFps: 60, maxFps: 60 })
+  let instance: object | undefined
+  let handle: ReturnType<typeof onAnimationTick> | undefined
+  let ticks = 0
+
+  class App extends Component {
+    constructor(owner: any, args: any) {
+      super(owner, args)
+      instance = this
+      handle = onAnimationTick(
+        this,
+        10,
+        (_deltaTime, count) => {
+          ticks += count
+        },
+        { tolerance: 40 },
+      )
+    }
+
+    <template>
+      <Text>tick</Text>
+    </template>
+  }
+
+  try {
+    const root = createRoot(setup.renderer)
+    root.render(App)
+    await setup.renderOnce()
+
+    // Subnormal MIN_VALUE pauses cleanly without throwing RangeError
+    expect(() => handle!.setFps(Number.MIN_VALUE)).not.toThrow()
+    handle!.setFps(10)
+
+    // tolerance (40ms) >= interval (33.33ms at 30fps) throws RangeError, preserves prior 10fps ticker, and does not wedge currentFps
+    expect(() => handle!.setFps(30)).toThrow(RangeError)
+    expect(() => handle!.setFps(30)).toThrow(RangeError)
+
+    const ticksBefore = ticks
+    for (let i = 0; i < 400; i++) {
+      if (i % 4 === 0) clock.advance(5)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    expect(ticks).toBeGreaterThan(ticksBefore)
+
+    // Unmounting destroys the component while keeping the renderer alive; registering on an already-destroyed target must not subscribe
+    root.unmount()
+    await setup.renderOnce()
+    expect(clock.pendingTimerCount).toBe(0)
+    let destroyedTicks = 0
+    const deadHandle = onAnimationTick(instance!, 20, () => {
+      destroyedTicks += 1
+    })
+    deadHandle.setFps(20)
+    expect(clock.pendingTimerCount).toBe(0)
+    for (let i = 0; i < 200; i++) {
+      if (i % 4 === 0) clock.advance(5)
+      await new Promise((resolve) => setImmediate(resolve))
+    }
+    expect(destroyedTicks).toBe(0)
+    expect(clock.pendingTimerCount).toBe(0)
+  } finally {
+    if (!setup.renderer.isDestroyed) setup.renderer.destroy()
     await setup.renderer.closed
   }
 })

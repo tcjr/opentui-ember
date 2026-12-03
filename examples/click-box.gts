@@ -1,7 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { on } from '@ember/modifier';
-import { Box, createRoot, Text } from "@opentui/ember"
+import { Box, createRoot, on, Text } from "@opentui/ember"
 import { CliRenderer, createCliRenderer } from "@opentui/core"
 
 const COLORS = ['#1a1a2e', '#4a0e8f', '#0e4a8f', '#0e8f4a', '#8f4a0e', '#8f0e4a'];

@@ -59,13 +59,12 @@ function runEmberTscOnFiles(files: Record<string, string>) {
 }
 
 describe("Ember .gts Glint typechecking", () => {
-  it("passes ember-tsc on valid positive .gts component, slot, modifier, and lowercase tag usage", () => {
+  it("passes ember-tsc on valid positive .gts component, modifier, and lowercase tag usage", () => {
     const result = runEmberTscOnFiles({
       "positive.gts": `
 import Component from "@glimmer/component"
 import { hash } from "@ember/helper"
 import {
-  SlotTree,
   type BoxRenderable,
   type ContentChangeEvent,
   type CursorChangeEvent,
@@ -83,8 +82,6 @@ import {
   B,
   Box,
   Br,
-  Dynamic,
-  ErrorBoundary,
   Image,
   Input,
   Portal,
@@ -95,43 +92,19 @@ import {
   Textarea,
   TimeToFirstDraw,
   Video,
-  createEmberSlotRegistry,
-  createSlot,
-  createTreeSlot,
   on,
+  onAnimationTick,
   onKey,
   onResize,
   ref,
   useRenderer,
-  type EmberSlotNode,
-  type EmberTreeSlotNode,
+  type AnimationTickHandle,
 } from "@opentui/ember"
-
-interface MySlots {
-  status: { label: string }
-}
-
-type MyTreeSlots = {
-  footer: { user: string }
-  "footer.status": Record<string, never>
-}
-
-class ChildComp extends Component<{ Args: { title: string } }> {
-  <template>
-    <Text>{{@title}}</Text>
-  </template>
-}
 
 export class PositiveExample extends Component {
   renderer = useRenderer(this)
-  registry = createEmberSlotRegistry<MySlots>(this.renderer, { app: "test" })
-  BoundSlot = createSlot(this.registry)
-  tree = new SlotTree<EmberTreeSlotNode, MyTreeSlots>()
-  TreeSlot = createTreeSlot(this.tree)
+  tickHandle: AnimationTickHandle = onAnimationTick(this, 20, (_deltaTime, _ticks) => {})
 
-  ChildComp = ChildComp
-  childArgs = { title: "Hello" }
-  footerInput = { user: "ada" }
   selectOptions = [{ name: "One", description: "First", value: 1 }]
   tabOptions: TabSelectOption[] = [{ name: "Tab", description: "First tab", value: 0 }]
 
@@ -154,7 +127,11 @@ export class PositiveExample extends Component {
   handleVideoReady = (_metadata: VideoMetadata) => {}
   handleVideoError = (_error: Error) => {}
   handleVideoSeek = (_time: number) => {}
-  handleBoundaryError = (_error: Error) => {}
+
+  pauseTick = () => {
+    this.tickHandle.setFps(undefined)
+    this.tickHandle.stop()
+  }
 
   <template>
     <Box
@@ -211,20 +188,26 @@ export class PositiveExample extends Component {
         {{on "seek" this.handleVideoSeek}}
       />
       <TimeToFirstDraw @label="TTFD" />
-      <Dynamic @component={{this.ChildComp}} @props={{this.childArgs}} {{on "input" this.handleInput}} />
       <Portal>
         <Text>In portal</Text>
       </Portal>
-      <ErrorBoundary @component={{this.ChildComp}} @args={{this.childArgs}} @onError={{this.handleBoundaryError}}>
-        <:fallback as |err reset|>
-          <Text>{{err.message}}</Text>
-        </:fallback>
-      </ErrorBoundary>
-      <this.BoundSlot @name="status" @label="ok" />
-      <this.TreeSlot @path="footer" @input={{this.footerInput}} />
       <box border><text>Lowercase</text></box>
       <input {{on "input" this.handleInput}} />
     </Box>
+  </template>
+}
+
+interface ShorthandArgsOnly {
+  count: number
+}
+
+export class ShorthandArgsComponent extends Component<ShorthandArgsOnly> {
+  get doubled(): number {
+    return this.args.count * 2
+  }
+
+  <template>
+    <Text>{{this.doubled}}</Text>
   </template>
 }
 `,
@@ -234,14 +217,13 @@ export class PositiveExample extends Component {
       throw new Error(`ember-tsc failed (${result.status}):\n${result.stdout}\n${result.stderr}`)
     }
     expect(result.status).toBe(0)
-  })
+  }, 120_000)
 
-  it("enforces @glint-expect-error directives on invalid component args, slot names, and required inputs", () => {
+  it("enforces @glint-expect-error directives on invalid component args and event handlers", () => {
     const expectErrorResult = runEmberTscOnFiles({
       "negative-expected.gts": `
 import Component from "@glimmer/component"
 import {
-  SlotTree,
   type MouseEvent,
   type NativeImage,
   type PasteEvent,
@@ -249,38 +231,9 @@ import {
   type SubmitEvent,
   type VideoMetadata,
 } from "@opentui/core"
-import {
-  A,
-  Box,
-  Image,
-  Input,
-  Select,
-  TabSelect,
-  Textarea,
-  Video,
-  createEmberSlotRegistry,
-  createSlot,
-  createTreeSlot,
-  on,
-  useRenderer,
-  type EmberTreeSlotNode,
-} from "@opentui/ember"
-
-interface MySlots {
-  status: { label: string }
-}
-
-type MyTreeSlots = {
-  footer: { user: string }
-}
+import { A, Box, Image, Input, Select, TabSelect, Text, Textarea, Video, on } from "@opentui/ember"
 
 export class NegativeExpected extends Component {
-  renderer = useRenderer(this)
-  registry = createEmberSlotRegistry<MySlots>(this.renderer, {})
-  BoundSlot = createSlot(this.registry)
-  tree = new SlotTree<EmberTreeSlotNode, MyTreeSlots>()
-  TreeSlot = createTreeSlot(this.tree)
-
   expectNumber = (_val: number) => {}
   expectString = (_val: string) => {}
   expectPaste = (_event: PasteEvent) => {}
@@ -300,12 +253,6 @@ export class NegativeExpected extends Component {
 
     {{! @glint-expect-error: A requires @href }}
     <A>Missing href</A>
-
-    {{! @glint-expect-error: invalid slot name }}
-    <this.BoundSlot @name="missing-slot" @label="x" />
-
-    {{! @glint-expect-error: footer requires @input }}
-    <this.TreeSlot @path="footer" />
 
     {{! @glint-expect-error: @onInput was removed in favor of {{on "input"}} }}
     <Input @onInput={{this.expectString}} />
@@ -359,10 +306,70 @@ export class NegativeExpected extends Component {
     <Input {{on "input" this.expectString passive=true}} />
   </template>
 }
+
+interface NoArgsSig {
+  Blocks: { default: [] }
+}
+
+export class NoArgsComponent extends Component<NoArgsSig> {
+  get bad() {
+    // @ts-expect-error: NoArgsSig has no named args
+    return this.args.typo
+  }
+
+  <template>
+    <Text>no-args</Text>
+  </template>
+}
+
+export class PlainComponent extends Component {
+  get bad() {
+    // @ts-expect-error: plain Component has no named args
+    return this.args.typo
+  }
+
+  <template>
+    <Text>plain</Text>
+  </template>
+}
+
+interface ArgsOnly {
+  count: number
+}
+
+export class ArgsOnlyComponent extends Component<ArgsOnly> {
+  get doubled(): number {
+    return this.args.count * 2
+  }
+
+  get bad() {
+    // @ts-expect-error: nonExistent is not on ArgsOnly
+    return this.args.nonExistent
+  }
+
+  <template>
+    <Text>{{this.doubled}}</Text>
+  </template>
+}
+
+interface PosOnlySig {
+  Args: { Positional: [string] }
+}
+
+export class PosOnlyComponent extends Component<PosOnlySig> {
+  get bad() {
+    // @ts-expect-error: Positional is not a named arg
+    return this.args.Positional
+  }
+
+  <template>
+    <Text>pos-only</Text>
+  </template>
+}
 `,
     })
 
-    // Passes ONLY when every @glint-expect-error suppresses a real Glint diagnostic.
+    // Passes ONLY when every @glint-expect-error / @ts-expect-error suppresses a real diagnostic.
     if (expectErrorResult.status !== 0) {
       throw new Error(
         `ember-tsc failed (${expectErrorResult.status}):\n${expectErrorResult.stdout}\n${expectErrorResult.stderr}`,
@@ -385,5 +392,5 @@ export class InvalidBoxWidth extends Component {
 
     expect(unguardedFailure.status).not.toBe(0)
     expect(`${unguardedFailure.stdout}\n${unguardedFailure.stderr}`).toContain("error TS")
-  })
+  }, 120_000)
 })

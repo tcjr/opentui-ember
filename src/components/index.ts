@@ -1,7 +1,5 @@
 export { applyProps, type ApplyPropsModifier } from "./apply-props.js"
 export { createRenderableComponent } from "./create-renderable-component.js"
-export { Dynamic, type DynamicProps } from "./dynamic.js"
-export { ErrorBoundary, type ErrorBoundaryProps } from "./error-boundary.js"
 export { Portal } from "./portal.js"
 export {
   A,

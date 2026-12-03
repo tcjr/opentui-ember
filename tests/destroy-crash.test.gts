@@ -1,9 +1,10 @@
 import { describe, expect, it } from "bun:test"
 import Component from "@glimmer/component"
 import { registerDestructor } from "@ember/destroyable"
+import { service } from "@ember/service"
 import { tracked } from "@glimmer/tracking"
 import { createTestRenderer } from "@opentui/core/testing"
-import { Box, Text, createRoot, render, settled, useKeyboard } from "../index.js"
+import { Box, Text, createRoot, render, settled, useKeyboard, type RendererService } from "../index.js"
 
 describe("Ember Renderer - Destroy & Crash Safety", () => {
   it("disposes Ember root synchronously when renderer is destroyed during active interval updates", async () => {
@@ -185,6 +186,130 @@ describe("Ember Renderer - Destroy & Crash Safety", () => {
       if (!setupA.renderer.isDestroyed) setupA.renderer.destroy()
       if (!setupB.renderer.isDestroyed) setupB.renderer.destroy()
       await Promise.all([setupA.renderer.closed, setupB.renderer.closed])
+    }
+  })
+
+  it("cleans up root on mount throw and allows createRoot() retry", async () => {
+    const setup = await createTestRenderer({ width: 30, height: 5 })
+    try {
+      let broken = true
+
+      class Target extends Component {
+        get value() {
+          if (broken) throw new Error("root-boom")
+          return "root-healthy"
+        }
+
+        <template>
+          <Text>{{this.value}}</Text>
+        </template>
+      }
+
+      const root = createRoot(setup.renderer)
+      expect(() => root.render(Target)).toThrow("root-boom")
+      expect(setup.renderer.root.getChildren()).toHaveLength(0)
+
+      broken = false
+      root.render(Target)
+      await settled()
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("root-healthy")
+    } finally {
+      if (!setup.renderer.isDestroyed) {
+        setup.renderer.destroy()
+      }
+      await setup.renderer.closed
+    }
+  })
+
+  it("restores globalThis.document and root wrapper when a component destructor throws", async () => {
+    const setup = await createTestRenderer({ width: 30, height: 5 })
+    const g = globalThis as Record<string | symbol, unknown>
+    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+
+    class BoomUnmount extends Component {
+      constructor(owner: any, args: any) {
+        super(owner, args)
+        registerDestructor(this, () => {
+          throw new Error("unmount-destructor-boom")
+        })
+      }
+      <template>
+        <Text>boom-unmount</Text>
+      </template>
+    }
+
+    class BadOld extends Component {
+      constructor(owner: any, args: any) {
+        super(owner, args)
+        registerDestructor(this, () => {
+          throw new Error("old-destructor-boom")
+        })
+      }
+      <template>
+        <Text>old</Text>
+      </template>
+    }
+
+    class GoodNew extends Component {
+      <template>
+        <Text>recovered-new</Text>
+      </template>
+    }
+
+    try {
+      const root1 = createRoot(setup.renderer)
+      root1.render(BoomUnmount)
+      expect(() => root1.unmount()).toThrow("unmount-destructor-boom")
+      expect(g.document).toBeUndefined()
+      expect(g[stackKey]).toBeUndefined()
+
+      const root2 = createRoot(setup.renderer)
+      root2.render(BadOld)
+      expect(() => root2.render(GoodNew)).toThrow("old-destructor-boom")
+
+      root2.render(GoodNew)
+      await settled()
+      await setup.renderOnce()
+      expect(setup.captureCharFrame()).toContain("recovered-new")
+      root2.unmount()
+      expect(g.document).toBeUndefined()
+      expect(g[stackKey]).toBeUndefined()
+    } finally {
+      if (!setup.renderer.isDestroyed) {
+        setup.renderer.destroy()
+      }
+      await setup.renderer.closed
+    }
+  })
+
+  it('exposes OpenTUIOwner renderer service via @service("opentui-renderer")', async () => {
+    const setup = await createTestRenderer({ width: 30, height: 5 })
+    let resolvedRenderer: unknown
+
+    class ServiceReader extends Component {
+      @service("opentui-renderer") declare rendererService: RendererService
+
+      get hasRenderer() {
+        resolvedRenderer = this.rendererService.renderer
+        return this.rendererService.renderer ? "yes" : "no"
+      }
+
+      <template>
+        <Text>HasRenderer:{{this.hasRenderer}}</Text>
+      </template>
+    }
+
+    try {
+      await render(ServiceReader, setup.renderer)
+      await setup.renderOnce()
+      expect(resolvedRenderer).toBe(setup.renderer)
+      expect(setup.captureCharFrame()).toContain("HasRenderer:yes")
+    } finally {
+      if (!setup.renderer.isDestroyed) {
+        setup.renderer.destroy()
+      }
+      await setup.renderer.closed
     }
   })
 })

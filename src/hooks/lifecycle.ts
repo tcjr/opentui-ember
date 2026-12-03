@@ -1,7 +1,6 @@
-import { registerDestructor } from "@ember/destroyable"
-import { _backburner, run } from "@ember/runloop"
+import { isDestroyed, isDestroying, registerDestructor } from "@ember/destroyable"
+import { run } from "@ember/runloop"
 import { tracked } from "@glimmer/tracking"
-import { track, validateTag, valueForTag, type Tag } from "@glimmer/validator"
 import {
   getTimelineEngine,
   PasteEvent,
@@ -66,80 +65,76 @@ export function onResize(target: object, callback: (width: number, height: numbe
 
 export const useOnResize = onResize
 
+export interface AnimationTickHandle {
+  setFps(fps: number | undefined): void
+  stop(): void
+}
+
+function normalizeAnimationFps(fps: number | undefined): number | undefined {
+  if (fps === undefined || !Number.isFinite(fps) || fps <= 0) {
+    return undefined
+  }
+  const interval = 1000 / fps
+  if (!(interval > 0 && Number.isFinite(interval))) {
+    return undefined
+  }
+  return fps
+}
+
 /**
- * Ticks `callback` at `fps` on the renderer's shared animation clock; an undefined rate pauses it.
- * Wraps tick callbacks in Ember's runloop so tracked updates commit on the tick's own frame.
+ * Ticks `callback` at `fps` on the renderer's shared animation clock; an undefined, non-finite, or `<= 0` rate pauses
+ * it. Wraps tick callbacks in Ember's runloop so tracked updates commit on the tick's own frame.
  */
 export function onAnimationTick(
   target: object,
-  fps: number | undefined | (() => number | undefined),
+  fps: number | undefined,
   callback: AnimationTickCallback,
   options?: AnimationTickOptions,
-): void {
+): AnimationTickHandle {
   const renderer = useRenderer(target)
   let unsubscribe: (() => void) | null = null
-  let lastRate: number | undefined
-  let tag: Tag | null = null
-  let lastRevision = 0
-  let destroyed = false
+  let currentFps: number | undefined
+  let stopped = false
 
   const wrappedCallback: AnimationTickCallback = (deltaTime, ticks, time) => {
-    if (destroyed) return
-    if (typeof fps === "function") {
-      syncRate()
-      if (lastRate === undefined) return
-    }
+    if (stopped) return
     run(() => {
       callback(deltaTime, ticks, time)
     })
   }
 
-  const syncRate = () => {
-    if (destroyed || typeof fps !== "function") return
-    if (tag !== null && validateTag(tag, lastRevision)) {
-      return
+  const setFps = (nextFps: number | undefined): void => {
+    if (stopped) return
+    const normalized = normalizeAnimationFps(nextFps)
+    if (normalized === currentFps) return
+    const nextUnsubscribe =
+      normalized !== undefined ? renderer.onAnimationTick(normalized, wrappedCallback, options) : null
+    if (unsubscribe) {
+      unsubscribe()
     }
-    let nextRate: number | undefined
-    tag = track(() => {
-      nextRate = fps()
-    })
-    lastRevision = valueForTag(tag)
-    if (nextRate === lastRate) return
-    lastRate = nextRate
+    unsubscribe = nextUnsubscribe
+    currentFps = normalized
+  }
+
+  const stop = (): void => {
+    if (stopped) return
+    stopped = true
+    currentFps = undefined
     if (unsubscribe) {
       unsubscribe()
       unsubscribe = null
     }
-    if (nextRate !== undefined) {
-      unsubscribe = renderer.onAnimationTick(nextRate, wrappedCallback, options)
-    }
   }
 
-  if (typeof fps === "function") {
-    syncRate()
-    const bb = _backburner as unknown as {
-      on?: (event: string, cb: () => void) => void
-      off?: (event: string, cb: () => void) => void
-    }
-    bb.on?.("end", syncRate)
-    registerDestructor(target, () => {
-      destroyed = true
-      bb.off?.("end", syncRate)
-      unsubscribe?.()
-      unsubscribe = null
-    })
-    return
+  if (isDestroying(target) || isDestroyed(target)) {
+    stopped = true
+    return { setFps, stop }
   }
 
-  if (fps !== undefined) {
-    unsubscribe = renderer.onAnimationTick(fps, wrappedCallback, options)
-  }
+  registerDestructor(target, stop)
+  setFps(fps)
 
-  registerDestructor(target, () => {
-    destroyed = true
-    unsubscribe?.()
-    unsubscribe = null
-  })
+  return { setFps, stop }
 }
 
 export const useAnimationTick = onAnimationTick

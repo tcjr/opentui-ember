@@ -9,7 +9,6 @@ import type {
   InputRenderable,
   LineNumberRenderable,
   MarkdownRenderable,
-  Renderable,
   ScrollBoxRenderable,
   SelectRenderable,
   TabSelectRenderable,
@@ -27,7 +26,6 @@ import type {
   UnderlineSpanRenderable,
 } from "../catalogue/text.js"
 import type { OpenTUIElement } from "../dom/element.js"
-import type { EmberComponent } from "../runtime/mount.js"
 import type {
   AsciiFontProps,
   BoldSpanProps,
@@ -114,48 +112,5 @@ export interface PortalSignature {
   Args: PortalProps
   Blocks: {
     default: []
-  }
-}
-
-export type DynamicComponentTarget<TArgs extends Record<string, unknown> = Record<string, unknown>> =
-  | EmberComponent
-  | ComponentLike<{ Args: TArgs }>
-  | ComponentLike<any>
-  | string
-  | null
-  | undefined
-
-export interface DynamicProps<TArgs extends Record<string, unknown> = Record<string, unknown>> {
-  component: DynamicComponentTarget<TArgs>
-  props?: TArgs
-}
-
-export interface DynamicSignature<TArgs extends Record<string, unknown> = Record<string, unknown>> {
-  Element: OpenTUIComponentElement<Renderable>
-  Args: DynamicProps<TArgs>
-  Blocks: {
-    default: []
-  }
-}
-
-export type ErrorBoundaryFallbackComponent = ComponentLike<{
-  Args: { error: Error; reset: () => void }
-}>
-
-export type ErrorBoundaryFallbackFn = (error: Error, reset: () => void) => unknown
-
-export interface ErrorBoundaryProps<TArgs extends Record<string, unknown> = Record<string, unknown>> {
-  component?: EmberComponent | ComponentLike<any> | undefined
-  args?: TArgs
-  fallback?: ErrorBoundaryFallbackComponent | ErrorBoundaryFallbackFn | undefined
-  onError?: (error: Error) => void
-}
-
-export interface ErrorBoundarySignature<TArgs extends Record<string, unknown> = Record<string, unknown>> {
-  Element: null
-  Args: ErrorBoundaryProps<TArgs>
-  Blocks: {
-    default: []
-    fallback: [error: Error, reset: () => void]
   }
 }

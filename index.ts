@@ -45,9 +45,7 @@ export {
   Code,
   createRenderableComponent,
   Diff,
-  Dynamic,
   Em,
-  ErrorBoundary,
   I,
   Image,
   Input,
@@ -65,8 +63,6 @@ export {
   U,
   Video,
   type ApplyPropsModifier,
-  type DynamicProps,
-  type ErrorBoundaryProps,
   type TimeToFirstDrawProps,
 } from "./src/components/index.js"
 
@@ -90,6 +86,7 @@ export {
   useSelectionHandler,
   useTerminalDimensions,
   useTimeline,
+  type AnimationTickHandle,
   type EditBufferRenderableEventMap,
   type EmbeddedTerminalRenderableEventMap,
   type ImageRenderableEventMap,
@@ -116,26 +113,6 @@ export {
   type UseKeyboardOptions,
   type VideoRenderableEventMap,
 } from "./src/hooks/index.js"
-
-// Plugin slots
-export {
-  createEmberSlotRegistry,
-  createSlot,
-  createTreeSlot,
-  Slot,
-  type EmberBoundSlotProps,
-  type EmberPlugin,
-  type EmberRegistrySlotComponent,
-  type EmberSlotComponent,
-  type EmberSlotNode,
-  type EmberSlotOptions,
-  type EmberSlotProps,
-  type EmberTreeSlotComponent,
-  type EmberTreeSlotNode,
-  type SlotMode,
-  type TreeSlotOptions,
-  type TreeSlotProps,
-} from "./src/plugins/index.js"
 
 // Scrollback
 export {
@@ -171,12 +148,7 @@ export type {
   ComponentProps,
   DiffProps,
   DiffSignature,
-  DynamicComponentTarget,
-  DynamicSignature,
   ElementProps,
-  ErrorBoundaryFallbackComponent,
-  ErrorBoundaryFallbackFn,
-  ErrorBoundarySignature,
   ExtendedComponentProps,
   ExtendedIntrinsicElements,
   ExtendedRenderableComponent,
