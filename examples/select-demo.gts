@@ -79,6 +79,16 @@ export class App extends Component {
     { name: "About", description: "Learn more about this application", value: "about" },
   ]
 
+  readonly legendText = [
+    {key: '↑/↓ or j/k', description: 'Navigate items'},
+    {key: 'Shift+↑/↓ or Shift+j/k', description: 'Fast scroll'},
+    {key: 'Enter', description: 'Enter: Select item'},
+    {key: 'F', description: 'Toggle focus'},
+    {key: 'D', description: 'Toggle descriptions'},
+    {key: 'S', description: 'Toggle scroll indicator'},
+    {key: 'W', description: 'Toggle wrap selection'},
+  ];
+
   private resetTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(owner: Owner, args: Record<string, never>) {
@@ -158,20 +168,10 @@ export class App extends Component {
         @fg="#AAAAAA"
       >
         <B @fg="#FFFFFF">Key Controls:</B>
-        <Br />
-        ↑/↓ or j/k: Navigate items
-        <Br />
-        Shift+↑/↓ or Shift+j/k: Fast scroll
-        <Br />
-        Enter: Select item
-        <Br />
-        F: Toggle focus
-        <Br />
-        D: Toggle descriptions
-        <Br />
-        S: Toggle scroll indicator
-        <Br />
-        W: Toggle wrap selection
+        {{#each this.legendText as |legend|~}}
+          <Br/>
+          <Span @fg="#FFFFFF">{{legend.key}}</Span>: {{legend.description}}
+        {{~/each}}
       </Text>
       <StatusText
         @selectedOption={{this.selectedOption}}
