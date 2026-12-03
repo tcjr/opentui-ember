@@ -1,0 +1,196 @@
+import Component from "@glimmer/component"
+import { tracked } from "@glimmer/tracking"
+import type Owner from "@ember/owner"
+import { registerDestructor } from "@ember/destroyable"
+import { bold, createCliRenderer, fg, t, type KeyEvent, type SelectOption } from "@opentui/core"
+import { Box, createRoot, on, Select, Text, useKeyboard, useRenderer } from "@opentui/ember"
+
+export class App extends Component {
+  @tracked selectedIndex = 0
+  @tracked isSelectFocused = true
+  @tracked showDescription = true
+  @tracked showScrollIndicator = true
+  @tracked wrapSelection = false
+  @tracked lastActionText = "Welcome to SelectRenderable demo! Use the controls to test features."
+  @tracked lastActionColor = "#FFCC00"
+
+  readonly selectOptions: SelectOption[] = [
+    { name: "Home", description: "Navigate to the home page", value: "home" },
+    { name: "Profile", description: "View and edit your user profile", value: "profile" },
+    { name: "Settings", description: "Configure application preferences", value: "settings" },
+    { name: "Dashboard", description: "View analytics and key metrics", value: "dashboard" },
+    { name: "Projects", description: "Manage your active projects", value: "projects" },
+    { name: "Reports", description: "Generate and view detailed reports", value: "reports" },
+    { name: "Users", description: "Manage user accounts and permissions", value: "users" },
+    { name: "Analytics", description: "Deep dive into usage analytics", value: "analytics" },
+    { name: "Tools", description: "Access various utility tools", value: "tools" },
+    { name: "API Documentation", description: "Browse API endpoints and examples", value: "api" },
+    { name: "Help Center", description: "Find answers to common questions", value: "help" },
+    { name: "Support", description: "Contact our support team", value: "support" },
+    { name: "Billing", description: "Manage your subscription and billing", value: "billing" },
+    { name: "Integrations", description: "Connect with third-party services", value: "integrations" },
+    { name: "Security", description: "Configure security settings", value: "security" },
+    { name: "Notifications", description: "Manage your notification preferences", value: "notifications" },
+    { name: "Backup", description: "Backup and restore your data", value: "backup" },
+    { name: "Import/Export", description: "Import or export your data", value: "import-export" },
+    { name: "Advanced Settings", description: "Configure advanced options", value: "advanced" },
+    { name: "About", description: "Learn more about this application", value: "about" },
+  ]
+
+  readonly keyLegendText = t`${bold(fg("#FFFFFF")("Key Controls:"))}
+↑/↓ or j/k: Navigate items
+Shift+↑/↓ or Shift+j/k: Fast scroll
+Enter: Select item
+F: Toggle focus
+D: Toggle descriptions
+S: Toggle scroll indicator
+W: Toggle wrap selection`
+
+  private resetTimer: ReturnType<typeof setTimeout> | undefined
+
+  constructor(owner: Owner, args: Record<string, never>) {
+    super(owner, args)
+    useRenderer(this).setBackgroundColor("#001122")
+    useKeyboard(this, this.handleKey)
+    registerDestructor(this, () => {
+      if (this.resetTimer !== undefined) {
+        clearTimeout(this.resetTimer)
+      }
+    })
+  }
+
+  get selectedOption(): SelectOption | null {
+    return this.selectOptions[this.selectedIndex] ?? null
+  }
+
+  get statusText() {
+    const currentSelection = this.selectedOption
+    const selectionText = currentSelection
+      ? `Selection: ${currentSelection.name} (${currentSelection.value}) - Index: ${this.selectedIndex}`
+      : "No selection"
+    const focusText = this.isSelectFocused ? "Select element is FOCUSED" : "Select element is BLURRED"
+    const focusColor = this.isSelectFocused ? "#00FF00" : "#FF0000"
+    const scrollIndicator = this.showScrollIndicator ? "on" : "off"
+    const description = this.showDescription ? "on" : "off"
+    const wrap = this.wrapSelection ? "on" : "off"
+
+    return t`${fg("#00FF00")(selectionText)}
+
+${fg(focusColor)(focusText)}
+
+${fg("#CCCCCC")(`Scroll indicator: ${scrollIndicator} | Description: ${description} | Wrap: ${wrap}`)}
+
+${fg(this.lastActionColor)(this.lastActionText)}`
+  }
+
+  handleSelectionChange = (index: number, option: SelectOption | null) => {
+    this.selectedIndex = index
+    this.lastActionText = `Navigation: Moved to "${option?.name ?? ""}"`
+    this.lastActionColor = "#FFCC00"
+  }
+
+  handleItemSelected = (index: number, option: SelectOption | null) => {
+    this.selectedIndex = index
+    this.lastActionText = `*** ACTIVATED: ${option?.name ?? ""} (${option?.value ?? ""}) ***`
+    this.lastActionColor = "#FF00FF"
+    if (this.resetTimer !== undefined) {
+      clearTimeout(this.resetTimer)
+    }
+    this.resetTimer = setTimeout(() => {
+      this.resetTimer = undefined
+      this.lastActionColor = "#FFCC00"
+    }, 1000)
+  }
+
+  handleFocused = () => {
+    this.isSelectFocused = true
+  }
+
+  handleBlurred = () => {
+    this.isSelectFocused = false
+  }
+
+  handleKey = (key: KeyEvent) => {
+    if (key.name === "f") {
+      this.isSelectFocused = !this.isSelectFocused
+      this.lastActionText = this.isSelectFocused
+        ? "Select element focused"
+        : "Focus removed from select element"
+      this.lastActionColor = "#FFCC00"
+    } else if (key.name === "d") {
+      this.showDescription = !this.showDescription
+      this.lastActionText = `Descriptions ${this.showDescription ? "enabled" : "disabled"}`
+      this.lastActionColor = "#FFCC00"
+    } else if (key.name === "s") {
+      this.showScrollIndicator = !this.showScrollIndicator
+      this.lastActionText = `Scroll indicator ${this.showScrollIndicator ? "enabled" : "disabled"}`
+      this.lastActionColor = "#FFCC00"
+    } else if (key.name === "w") {
+      this.wrapSelection = !this.wrapSelection
+      this.lastActionText = `Wrap selection ${this.wrapSelection ? "enabled" : "disabled"}`
+      this.lastActionColor = "#FFCC00"
+    }
+  }
+
+  <template>
+    <Box @id="parent-container" @zIndex={{10}}>
+      <Text
+        @id="key-legend"
+        @content={{this.keyLegendText}}
+        @width={{40}}
+        @height={{9}}
+        @position="absolute"
+        @left={{60}}
+        @top={{3}}
+        @zIndex={{50}}
+        @fg="#AAAAAA"
+      />
+      <Text
+        @id="status-display"
+        @content={{this.statusText}}
+        @width={{80}}
+        @height={{8}}
+        @position="absolute"
+        @left={{5}}
+        @top={{24}}
+        @zIndex={{50}}
+      />
+    </Box>
+
+    <Select
+      @id="demo-select"
+      @position="absolute"
+      @left={{5}}
+      @top={{2}}
+      @width={{50}}
+      @height={{20}}
+      @options={{this.selectOptions}}
+      @zIndex={{100}}
+      @backgroundColor="#1e293b"
+      @focusedBackgroundColor="#2d3748"
+      @textColor="#e2e8f0"
+      @focusedTextColor="#f7fafc"
+      @selectedBackgroundColor="#3b82f6"
+      @selectedTextColor="#ffffff"
+      @descriptionColor="#94a3b8"
+      @selectedDescriptionColor="#cbd5e1"
+      @showDescription={{this.showDescription}}
+      @showScrollIndicator={{this.showScrollIndicator}}
+      @wrapSelection={{this.wrapSelection}}
+      @fastScrollStep={{5}}
+      @focused={{this.isSelectFocused}}
+      {{on "change" this.handleSelectionChange}}
+      {{on "select" this.handleItemSelected}}
+      {{on "focused" this.handleFocused}}
+      {{on "blurred" this.handleBlurred}}
+    />
+  </template>
+}
+
+if (import.meta.main) {
+  const renderer = await createCliRenderer({
+    exitOnCtrlC: true,
+  })
+
+  createRoot(renderer).render(App)
+}
