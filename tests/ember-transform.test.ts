@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { requireNode26 } from "../../../scripts/node26.mjs"
+import { requireNode26 } from "../scripts/node26.mjs"
 import {
   prepareEmberTransform,
   resolveEmberVirtualImport,

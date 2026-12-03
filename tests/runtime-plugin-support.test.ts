@@ -1,16 +1,26 @@
 import { describe, expect, it } from "bun:test"
 import { spawnSync } from "node:child_process"
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..")
 
+function createScratchNodeModules(scratchDir: string): void {
+  const scratchNodeModules = join(scratchDir, "node_modules")
+  mkdirSync(scratchNodeModules, { recursive: true })
+  for (const entry of readdirSync(join(packageDir, "node_modules"))) {
+    if (entry === "opentui-ember") continue
+    symlinkSync(join(packageDir, "node_modules", entry), join(scratchNodeModules, entry), "dir")
+  }
+  symlinkSync(packageDir, join(scratchNodeModules, "opentui-ember"), "dir")
+}
+
 function runBunScript(code: string, args: string[] = []) {
   const scratchDir = mkdtempSync(join(tmpdir(), "ember-runtime-plugin-test-"))
   try {
-    symlinkSync(join(packageDir, "node_modules"), join(scratchDir, "node_modules"), "dir")
+    createScratchNodeModules(scratchDir)
     const scriptPath = join(scratchDir, "runner.ts")
     writeFileSync(scriptPath, code)
     return {
@@ -27,7 +37,11 @@ function runBunScript(code: string, args: string[] = []) {
 }
 
 describe("ember runtime plugin support", () => {
-  it("loads external .gts modules against host @opentui/ember, @opentui/core, and @glimmer/* runtimes", () => {
+  it("loads external .gts modules against host opentui-ember, @opentui/core, and @glimmer/* runtimes", () => {
+    if (!existsSync(join(packageDir, "dist/index.bun.js"))) {
+      throw new Error(`Missing built dist/index.bun.js in ${packageDir}. Run "bun run build" before running this test.`)
+    }
+
     const workRoot = mkdtempSync(join(tmpdir(), "ember-rps-ext-"))
     try {
       const extDir = join(workRoot, "ext")
@@ -44,10 +58,12 @@ describe("ember runtime plugin support", () => {
         `
         import Component from "@glimmer/component"
         import { tracked } from "@glimmer/tracking"
-        import * as ember from "@opentui/ember"
+        import * as ember from "opentui-ember"
+        import * as components from "opentui-ember/components"
+        import * as testUtils from "opentui-ember/test-utils"
         import * as core from "@opentui/core"
         import * as coreTesting from "@opentui/core/testing"
-        import { Box, Text } from "@opentui/ember"
+        import { Box, Text } from "opentui-ember"
 
         export class ExternalWidget extends Component {
           @tracked label = "external-ok"
@@ -56,18 +72,20 @@ describe("ember runtime plugin support", () => {
           </template>
         }
 
-        export { ember, core, coreTesting, Component, tracked }
+        export { ember, components, testUtils, core, coreTesting, Component, tracked }
         `,
       )
 
       const { result } = runBunScript(`
         import * as coreRuntime from "@opentui/core"
         import * as coreTestingRuntime from "@opentui/core/testing"
-        import * as emberRuntime from ${JSON.stringify(join(packageDir, "index.ts"))}
+        import * as emberRuntime from "opentui-ember"
+        import * as componentsRuntime from "opentui-ember/components"
+        import * as testUtilsRuntime from "opentui-ember/test-utils"
         import Component from "@glimmer/component"
         import { tracked } from "@glimmer/tracking"
 
-        await import(${JSON.stringify(join(packageDir, "scripts/runtime-plugin-support.ts"))})
+        await import("opentui-ember/runtime-plugin-support")
 
         const ext = await import(${JSON.stringify(join(extDir, "plugin.gts"))})
         const setup = await emberRuntime.testRender(ext.ExternalWidget, { width: 20, height: 4 })
@@ -77,7 +95,13 @@ describe("ember runtime plugin support", () => {
         await setup.renderer.closed
 
         console.log(JSON.stringify({
-          emberMatch: ext.ember.extend === emberRuntime.extend,
+          emberMatch:
+            typeof emberRuntime.createRenderableComponent === "function" &&
+            ext.ember.createRenderableComponent === emberRuntime.createRenderableComponent,
+          componentsMatch:
+            typeof componentsRuntime.SpanRenderable === "function" &&
+            ext.components.SpanRenderable === componentsRuntime.SpanRenderable,
+          testUtilsMatch: ext.testUtils.testRender === testUtilsRuntime.testRender,
           coreMatch: ext.core.engine === coreRuntime.engine,
           coreTestingMatch: ext.coreTesting.createTestRenderer === coreTestingRuntime.createTestRenderer,
           componentMatch: ext.Component === Component,
@@ -91,6 +115,8 @@ describe("ember runtime plugin support", () => {
       }
       expect(JSON.parse(result.stdout.trim())).toEqual({
         emberMatch: true,
+        componentsMatch: true,
+        testUtilsMatch: true,
         coreMatch: true,
         coreTestingMatch: true,
         componentMatch: true,

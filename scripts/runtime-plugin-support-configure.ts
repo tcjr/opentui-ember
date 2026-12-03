@@ -33,9 +33,9 @@ type RuntimePluginSupportState = typeof globalThis & {
 }
 
 const defaultRuntimeModules: Record<string, RuntimeModuleEntry> = {
-  "@opentui/ember": () => import("@opentui/ember") as Promise<Record<string, unknown>>,
-  "@opentui/ember/components": () => import("@opentui/ember/components") as Promise<Record<string, unknown>>,
-  "@opentui/ember/test-utils": () => import("@opentui/ember/test-utils") as Promise<Record<string, unknown>>,
+  "opentui-ember": () => import("opentui-ember") as Promise<Record<string, unknown>>,
+  "opentui-ember/components": () => import("opentui-ember/components") as Promise<Record<string, unknown>>,
+  "opentui-ember/test-utils": () => import("opentui-ember/test-utils") as Promise<Record<string, unknown>>,
   "@glimmer/component": () => import("@glimmer/component") as Promise<Record<string, unknown>>,
   "@glimmer/tracking": () => import("@glimmer/tracking") as Promise<Record<string, unknown>>,
   "@ember/component": () => import("@ember/component") as Promise<Record<string, unknown>>,
@@ -79,7 +79,7 @@ function assertCompatibleInstall(
   for (const specifier of Object.keys(modules)) {
     if (!install.specifiers.has(specifier)) {
       throw new Error(
-        `OpenTUI Ember runtime plugin support is already installed without ${specifier}. Call ensureRuntimePluginSupport({ additional }) from @opentui/ember/runtime-plugin-support/configure before importing @opentui/ember/runtime-plugin-support.`,
+        `OpenTUI Ember runtime plugin support is already installed without ${specifier}. Call ensureRuntimePluginSupport({ additional }) from opentui-ember/runtime-plugin-support/configure before importing opentui-ember/runtime-plugin-support.`,
       )
     }
   }

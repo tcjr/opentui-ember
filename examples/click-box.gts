@@ -1,6 +1,6 @@
 import Component from '@glimmer/component';
 import { tracked } from '@glimmer/tracking';
-import { Box, createRoot, on, Text } from "@opentui/ember"
+import { Box, createRoot, on, Text } from "opentui-ember"
 import { CliRenderer, createCliRenderer } from "@opentui/core"
 import DemoKeys from './lib/demo-keys.gts';
 

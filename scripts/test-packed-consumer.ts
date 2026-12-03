@@ -1,11 +1,11 @@
 /**
- * Smoke-tests the packed npm consumer contract for `@opentui/ember`.
+ * Smoke-tests the packed npm consumer contract for `opentui-ember`.
  *
- * This verifies the built tarballs install in a fresh project, the published
+ * This verifies the built tarball installs in a fresh project, the published
  * `exports` map resolves correctly in Node and Bun, a consumer `.gts` file
  * typechecks with `ember-tsc --noEmit`, `dist/index.js` runs in plain Node
- * with zero loader, `node --import @opentui/ember/node-loader` runs raw
- * `.gjs`/`.gts` files directly, Bun `--preload @opentui/ember/preload` runs
+ * with zero loader, `node --import opentui-ember/node-loader` runs raw
+ * `.gjs`/`.gts` files directly, Bun `--preload opentui-ember/preload` runs
  * raw `.gjs`/`.gts` files, and Bun-only subpaths fail with the intended error
  * instead of ESM export errors.
  */
@@ -28,7 +28,7 @@ import { dirname, join, relative, resolve } from "node:path"
 import process from "node:process"
 import { fileURLToPath } from "node:url"
 
-import { requireNode26 } from "../../../scripts/node26.mjs"
+import { requireNode26 } from "./node26.mjs"
 import { transformEmberSource } from "./ember-transform.js"
 
 interface PackageJson {
@@ -42,10 +42,7 @@ interface PackageJson {
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const rootDir = resolve(__dirname, "..")
-const workspaceRoot = resolve(rootDir, "..", "..")
-const coreRootDir = resolve(rootDir, "..", "core")
 const distDir = join(rootDir, "dist")
-const coreDistDir = join(coreRootDir, "dist")
 const args = new Set(process.argv.slice(2))
 const keepTemp = args.has("--keep-temp")
 const skipBuild = args.has("--skip-build")
@@ -53,10 +50,8 @@ const offlineOnly = args.has("--offline")
 const nodePath = requireNode26()
 
 const packageJson = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as PackageJson
-const corePackageJson = JSON.parse(readFileSync(join(coreRootDir, "package.json"), "utf8")) as PackageJson
-const nativePackageName = `${corePackageJson.name}-${process.platform}-${process.arch}`
-const nativePackageDir = join(coreRootDir, "node_modules", nativePackageName)
-const emberSourceVersion = packageJson.devDependencies?.["ember-source"] ?? ">=6.8.0"
+const coreVersion = packageJson.dependencies?.["@opentui/core"] ?? "^0.9.13"
+const emberSourceVersion = packageJson.devDependencies?.["ember-source"] ?? ">=7.1.0"
 const glimmerComponentVersion = packageJson.dependencies?.["@glimmer/component"] ?? "^2.2.1"
 const emberTscVersion = packageJson.devDependencies?.["@glint/ember-tsc"] ?? "^1.14.4"
 const glintTemplateVersion = packageJson.devDependencies?.["@glint/template"] ?? "^1.11.1"
@@ -113,29 +108,18 @@ function runCommandExpectFailure(
 
 function ensureBuildArtifacts(): void {
   if (!skipBuild) {
-    runCommand("bun", ["run", "build"], coreRootDir, "Core build failed")
     runCommand("bun", ["run", "build"], rootDir, "Ember build failed")
   }
 
-  if (!existsSync(coreDistDir)) {
-    throw new Error(`Missing core dist directory at ${coreDistDir}. Run bun run build in packages/core first.`)
-  }
-
-  if (!existsSync(distDir)) {
+  if (!existsSync(distDir) || !existsSync(join(distDir, "index.js"))) {
     throw new Error(`Missing ember dist directory at ${distDir}. Run bun run build first.`)
-  }
-
-  if (!existsSync(nativePackageDir)) {
-    throw new Error(
-      `Missing native package directory at ${nativePackageDir}. Run bun run build in packages/core first.`,
-    )
   }
 }
 
 function packArtifact(packageDir: string, packDir: string, npmEnv: NodeJS.ProcessEnv): string {
   const result = runCommand(
     "npm",
-    ["pack", "--pack-destination", packDir],
+    ["pack", "--ignore-scripts", "--pack-destination", packDir],
     packageDir,
     `Failed to pack ${packageDir}`,
     {
@@ -152,15 +136,8 @@ function packArtifact(packageDir: string, packDir: string, npmEnv: NodeJS.Proces
   return join(packDir, tarballName)
 }
 
-function writeConsumerPackage(
-  consumerDir: string,
-  emberTarball: string,
-  coreTarball: string,
-  nativeTarball: string,
-): void {
+function writeConsumerPackage(consumerDir: string, emberTarball: string): void {
   const emberDependency = `file:${relative(consumerDir, emberTarball).replaceAll("\\", "/")}`
-  const coreDependency = `file:${relative(consumerDir, coreTarball).replaceAll("\\", "/")}`
-  const nativeDependency = `file:${relative(consumerDir, nativeTarball).replaceAll("\\", "/")}`
 
   writeFileSync(
     join(consumerDir, "package.json"),
@@ -171,8 +148,7 @@ function writeConsumerPackage(
         type: "module",
         dependencies: {
           [packageJson.name]: emberDependency,
-          [corePackageJson.name]: coreDependency,
-          [nativePackageName]: nativeDependency,
+          "@opentui/core": coreVersion,
           "ember-source": emberSourceVersion,
           "@glimmer/component": glimmerComponentVersion,
           "@glint/ember-tsc": emberTscVersion,
@@ -271,7 +247,7 @@ export function render() {
 }
 
 async function writeNodeTest(nodeDir: string): Promise<void> {
-  // Raw .gjs and .gts files executed via `node --import @opentui/ember/node-loader`.
+  // Raw .gjs and .gts files executed via `node --import opentui-ember/node-loader`.
   writeFileSync(
     join(nodeDir, "badge.gjs"),
     `import { Text } from ${JSON.stringify(packageJson.name)}
@@ -328,7 +304,7 @@ const frame = await runLoaderSmoke()
 assert.match(frame, /Hello/)
 assert.match(frame, /\\[gts\\]/)
 process.exitCode = 0
-console.log("Node --import @opentui/ember/node-loader smoke test passed")
+console.log("Node --import opentui-ember/node-loader smoke test passed")
 `,
   )
 
@@ -547,57 +523,38 @@ function extractTarball(tarballPath: string, destinationDir: string): void {
   )
 }
 
-function linkWorkspaceNodeModulesFallback(
-  nodeDir: string,
-  emberTarball: string,
-  coreTarball: string,
-  nativeTarball: string,
-): void {
+function linkLocalNodeModulesFallback(nodeDir: string, emberTarball: string): void {
   const nodeModulesDir = join(nodeDir, "node_modules")
-  mkdirSync(join(nodeModulesDir, "@opentui"), { recursive: true })
+  mkdirSync(nodeModulesDir, { recursive: true })
 
-  extractTarball(emberTarball, join(nodeModulesDir, "@opentui", "ember"))
-  extractTarball(coreTarball, join(nodeModulesDir, "@opentui", "core"))
-  extractTarball(nativeTarball, join(nodeModulesDir, "@opentui", nativePackageName.replace("@opentui/", "")))
+  extractTarball(emberTarball, join(nodeModulesDir, packageJson.name))
 
-  const searchNodeModulesDirs = [
-    join(rootDir, "node_modules"),
-    join(coreRootDir, "node_modules"),
-    join(workspaceRoot, "node_modules"),
-  ]
+  const sourceDir = join(rootDir, "node_modules")
+  if (!existsSync(sourceDir)) return
 
-  const linkedNames = new Set<string>(["@opentui"])
-  for (const sourceDir of searchNodeModulesDirs) {
-    if (!existsSync(sourceDir)) continue
-    for (const entry of readdirSync(sourceDir)) {
-      if (entry.startsWith(".")) continue
-      if (entry.startsWith("@")) {
-        const scopeDir = join(sourceDir, entry)
-        if (!lstatSync(scopeDir).isDirectory()) continue
-        const targetScopeDir = join(nodeModulesDir, entry)
-        mkdirSync(targetScopeDir, { recursive: true })
-        for (const scopedPkg of readdirSync(scopeDir)) {
-          const fullScopedName = `${entry}/${scopedPkg}`
-          if (linkedNames.has(fullScopedName)) continue
-          if (
-            entry === "@opentui" &&
-            (scopedPkg === "ember" || scopedPkg === "core" || scopedPkg.startsWith("core-"))
-          ) {
-            continue
-          }
-          const targetPath = join(targetScopeDir, scopedPkg)
-          if (!existsSync(targetPath)) {
-            symlinkSync(realpathSync(join(scopeDir, scopedPkg)), targetPath, "dir")
-            linkedNames.add(fullScopedName)
-          }
-        }
-      } else {
-        if (linkedNames.has(entry)) continue
-        const targetPath = join(nodeModulesDir, entry)
+  const linkedNames = new Set<string>([packageJson.name])
+  for (const entry of readdirSync(sourceDir)) {
+    if (entry.startsWith(".")) continue
+    if (entry.startsWith("@")) {
+      const scopeDir = join(sourceDir, entry)
+      if (!lstatSync(scopeDir).isDirectory()) continue
+      const targetScopeDir = join(nodeModulesDir, entry)
+      mkdirSync(targetScopeDir, { recursive: true })
+      for (const scopedPkg of readdirSync(scopeDir)) {
+        const fullScopedName = `${entry}/${scopedPkg}`
+        if (linkedNames.has(fullScopedName)) continue
+        const targetPath = join(targetScopeDir, scopedPkg)
         if (!existsSync(targetPath)) {
-          symlinkSync(realpathSync(join(sourceDir, entry)), targetPath, "dir")
-          linkedNames.add(entry)
+          symlinkSync(realpathSync(join(scopeDir, scopedPkg)), targetPath, "dir")
+          linkedNames.add(fullScopedName)
         }
+      }
+    } else {
+      if (linkedNames.has(entry)) continue
+      const targetPath = join(nodeModulesDir, entry)
+      if (!existsSync(targetPath)) {
+        symlinkSync(realpathSync(join(sourceDir, entry)), targetPath, "dir")
+        linkedNames.add(entry)
       }
     }
   }
@@ -606,8 +563,6 @@ function linkWorkspaceNodeModulesFallback(
 function installConsumer(
   nodeDir: string,
   emberTarball: string,
-  coreTarball: string,
-  nativeTarball: string,
   npmEnv: NodeJS.ProcessEnv,
 ): { usedOfflineFallback: boolean } {
   if (!offlineOnly) {
@@ -616,10 +571,10 @@ function installConsumer(
       env: {
         ...npmEnv,
         npm_config_fetch_retries: "0",
-        npm_config_fetch_timeout: "5000",
+        npm_config_fetch_timeout: "10000",
       },
       stdio: "pipe",
-      timeout: process.env.CI ? commandTimeoutMs : 20_000,
+      timeout: process.env.CI ? commandTimeoutMs : 60_000,
     })
 
     if (installResult.status === 0) {
@@ -639,22 +594,16 @@ function installConsumer(
     }
 
     console.warn(
-      "npm install unavailable (offline/sandboxed environment); extracting packed tarballs with workspace node_modules fallback",
+      "npm install unavailable (offline/sandboxed environment); extracting packed tarball with local node_modules fallback",
     )
   }
 
-  linkWorkspaceNodeModulesFallback(nodeDir, emberTarball, coreTarball, nativeTarball)
+  linkLocalNodeModulesFallback(nodeDir, emberTarball)
   return { usedOfflineFallback: true }
 }
 
-function installAndTest(
-  nodeDir: string,
-  emberTarball: string,
-  coreTarball: string,
-  nativeTarball: string,
-  npmEnv: NodeJS.ProcessEnv,
-): void {
-  const { usedOfflineFallback } = installConsumer(nodeDir, emberTarball, coreTarball, nativeTarball, npmEnv)
+function installAndTest(nodeDir: string, emberTarball: string, npmEnv: NodeJS.ProcessEnv): void {
+  const { usedOfflineFallback } = installConsumer(nodeDir, emberTarball, npmEnv)
 
   const emberTscBin = join(nodeDir, "node_modules", ".bin", "ember-tsc")
   const emberTscJs = join(nodeDir, "node_modules", "@glint", "ember-tsc", "bin", "ember-tsc.js")
@@ -674,7 +623,9 @@ function installAndTest(
   )
 
   const nodeRealDir = realpathSync(nodeDir)
-  const nodePermissionDirs = [...new Set([nodeDir, nodeRealDir, ...(usedOfflineFallback ? [workspaceRoot] : [])])]
+  const nodePermissionDirs = [
+    ...new Set([nodeDir, nodeRealDir, ...(usedOfflineFallback ? [rootDir, realpathSync(rootDir)] : [])]),
+  ]
   const nodeFfiArgs = [
     "--disable-warning=SecurityWarning",
     "--disable-warning=ExperimentalWarning",
@@ -685,7 +636,7 @@ function installAndTest(
     "--experimental-ffi",
   ]
 
-  // Zero-loader Node smoke check: plain import of @opentui/ember
+  // Zero-loader Node smoke check: plain import of opentui-ember
   runCommand(
     nodePath,
     [...nodeFfiArgs, "-e", `import(${JSON.stringify(packageJson.name)})`],
@@ -696,12 +647,12 @@ function installAndTest(
   // Zero-loader Node smoke test: compiled .gts + exports + Bun-only stub errors
   runCommand(nodePath, [...nodeFfiArgs, "index.mjs"], nodeDir, "Node zero-loader ember dist smoke tests failed")
 
-  // Node smoke test with @opentui/ember/node-loader on raw .gjs / .gts
+  // Node smoke test with opentui-ember/node-loader on raw .gjs / .gts
   runCommand(
     nodePath,
     [...nodeFfiArgs, "--import", `${packageJson.name}/node-loader`, "node-loader-smoke.mjs"],
     nodeDir,
-    "Node --import @opentui/ember/node-loader smoke tests failed",
+    "Node --import opentui-ember/node-loader smoke tests failed",
   )
 
   assertNodeStaticImportFailure(
@@ -745,16 +696,14 @@ try {
   mkdirSync(npmCacheDir, { recursive: true })
   mkdirSync(npmLogsDir, { recursive: true })
 
-  const coreTarball = packArtifact(coreDistDir, packDir, npmEnv)
-  const nativeTarball = packArtifact(nativePackageDir, packDir, npmEnv)
-  const emberTarball = packArtifact(distDir, packDir, npmEnv)
+  const emberTarball = packArtifact(rootDir, packDir, npmEnv)
 
-  writeConsumerPackage(nodeDir, emberTarball, coreTarball, nativeTarball)
+  writeConsumerPackage(nodeDir, emberTarball)
   writeTypecheckFixture(nodeDir)
   await writeNodeTest(nodeDir)
   writeBunTest(nodeDir)
 
-  installAndTest(nodeDir, emberTarball, coreTarball, nativeTarball, npmEnv)
+  installAndTest(nodeDir, emberTarball, npmEnv)
 
   if (!keepTemp) {
     rmSync(tempRoot, { recursive: true, force: true })

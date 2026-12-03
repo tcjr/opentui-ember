@@ -13,7 +13,7 @@ import {
   Span,
   Text,
   type BoxProps,
-} from "@opentui/ember"
+} from "opentui-ember"
 import DemoKeys from "./lib/demo-keys.gts"
 
 const MUTED = "#565f89"

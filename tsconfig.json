@@ -22,5 +22,6 @@
   },
   "glint": {
     "environment": ["ember-template-imports"]
-  }
+  },
+  "exclude": ["dist", "node_modules", ".node-test", ".node-test-local", "scripts/bun-test-node.ts"]
 }

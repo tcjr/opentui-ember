@@ -4,7 +4,8 @@ import { hash } from "@ember/helper"
 import { run } from "@ember/runloop"
 import { tracked } from "@glimmer/tracking"
 import { existsSync } from "node:fs"
-import { resolve } from "node:path"
+import { dirname, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
 import {
   ASCIIFontRenderable,
   BoxRenderable,
@@ -52,10 +53,13 @@ const PNG_1X1 = Uint8Array.from(
   ),
 )
 
+const testDir = dirname(fileURLToPath(import.meta.url))
 const VIDEO_FIXTURE = (() => {
-  const fromPkg = resolve(process.cwd(), "../core/src/tests/fixtures/video/testsrc-160x90-24fps-2s-video-only.mp4")
-  if (existsSync(fromPkg)) return fromPkg
-  return resolve(process.cwd(), "packages/core/src/tests/fixtures/video/testsrc-160x90-24fps-2s-video-only.mp4")
+  const fromTestDir = resolve(testDir, "fixtures/testsrc-160x90-24fps-2s-video-only.mp4")
+  if (existsSync(fromTestDir)) return fromTestDir
+  const fromNodeTestDir = resolve(testDir, "../../tests/fixtures/testsrc-160x90-24fps-2s-video-only.mp4")
+  if (existsSync(fromNodeTestDir)) return fromNodeTestDir
+  return resolve(process.cwd(), "tests/fixtures/testsrc-160x90-24fps-2s-video-only.mp4")
 })()
 
 let setup: Awaited<ReturnType<typeof testRender>> | undefined

@@ -1,6 +1,5 @@
-preload = ["@opentui/ember/preload"]
+preload = ["./scripts/preload.ts"]
 
 [test]
-# Core's timer that bounds a Bun poll stall.
-preload = ["@opentui/ember/preload", "../core/scripts/bun-test-preload.ts"]
-root = "tests"
+# Timer that bounds a Bun poll stall.
+preload = ["./scripts/preload.ts", "./scripts/bun-test-preload.ts"]

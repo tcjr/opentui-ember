@@ -1,7 +1,7 @@
 import { service } from '@ember/service';
 import Component from '@glimmer/component';
 import { type KeyEvent } from "@opentui/core"
-import { Box,  Text, type RendererService } from "@opentui/ember"
+import { Box, Text, type RendererService } from "opentui-ember"
 
 export default class DemoKeys extends Component {
   @service("opentui-renderer") declare opentui: RendererService;

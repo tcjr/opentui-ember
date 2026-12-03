@@ -29,10 +29,10 @@ function runEmberTscOnFiles(files: Record<string, string>) {
             strict: true,
             skipLibCheck: true,
             types: ["node", "bun"],
-            typeRoots: [join(packageDir, "node_modules/@types"), join(packageDir, "../../node_modules/@types")],
+            typeRoots: [join(packageDir, "node_modules/@types")],
             paths: {
-              "@opentui/ember": [join(packageDir, "index.ts")],
-              "@opentui/ember/components": [join(packageDir, "components.ts")],
+              "opentui-ember": [join(packageDir, "index.ts")],
+              "opentui-ember/components": [join(packageDir, "components.ts")],
             },
           },
           glint: {
@@ -99,7 +99,7 @@ import {
   ref,
   useRenderer,
   type AnimationTickHandle,
-} from "@opentui/ember"
+} from "opentui-ember"
 
 export class PositiveExample extends Component {
   renderer = useRenderer(this)
@@ -229,7 +229,7 @@ import {
   type SubmitEvent,
   type VideoMetadata,
 } from "@opentui/core"
-import { A, Box, Image, Input, Select, TabSelect, Text, Textarea, Video, on } from "@opentui/ember"
+import { A, Box, Image, Input, Select, TabSelect, Text, Textarea, Video, on } from "opentui-ember"
 
 export class NegativeExpected extends Component {
   expectNumber = (_val: number) => {}
@@ -378,7 +378,7 @@ export class PosOnlyComponent extends Component<PosOnlySig> {
     const unguardedFailure = runEmberTscOnFiles({
       "negative-unguarded.gts": `
 import Component from "@glimmer/component"
-import { Box } from "@opentui/ember"
+import { Box } from "opentui-ember"
 
 export class InvalidBoxWidth extends Component {
   <template>

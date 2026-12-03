@@ -5,8 +5,8 @@ import { OpenTUIDocumentFragment } from "./fragment.js"
 import { OpenTUINode } from "./node.js"
 import { OpenTUITextNode } from "./text-node.js"
 
-const DOCUMENT_SHIM_MARKER = Symbol.for("@opentui/ember/dom-document-shim")
-const DOCUMENT_SHIM_STACK = Symbol.for("@opentui/ember/dom-document-stack")
+const DOCUMENT_SHIM_MARKER = Symbol.for("opentui-ember/dom-document-shim")
+const DOCUMENT_SHIM_STACK = Symbol.for("opentui-ember/dom-document-stack")
 
 interface DocumentStackEntry {
   doc: OpenTUIDocument

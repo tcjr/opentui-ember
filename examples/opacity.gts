@@ -2,7 +2,7 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import type Owner from "@ember/owner"
 import { createCliRenderer } from "@opentui/core"
-import { AnimationTick, Box, createRoot, Text, useKeyboard } from "@opentui/ember"
+import { AnimationTick, Box, createRoot, Text, useKeyboard } from "opentui-ember"
 
 const BOX_COLORS = ["#e94560", "#0f3460", "#533483", "#16a085"] as const
 const PHASE_OFFSETS = [0, 0.5, 1.0, 1.5] as const

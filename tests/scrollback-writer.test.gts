@@ -225,7 +225,7 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
     testSetup = await createTestRenderer(splitFooter)
     const registered = new Set(Renderable.renderablesByNumber.keys())
     const g = globalThis as Record<string | symbol, unknown>
-    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+    const stackKey = Symbol.for("opentui-ember/dom-document-stack")
 
     class BoomDestructorComp extends Component {
       constructor(owner: any, args: any) {

@@ -1,4 +1,4 @@
-# @opentui/ember
+# opentui-ember
 
 Modern Ember.js (`.gjs` / `.gts`) renderer for [OpenTUI](https://github.com/anomalyco/opentui).
 
@@ -7,7 +7,13 @@ Author terminal UIs with Glimmer single-file `<template>` components, `@tracked`
 ## Installation
 
 ```bash
-bun install ember-source@^7.4.2 @glimmer/component@^2.2.1 @opentui/ember
+bun install ember-source@^7.4.2 @glimmer/component@^2.2.1 opentui-ember
+```
+
+Or with npm:
+
+```bash
+npm install ember-source@^7.4.2 @glimmer/component@^2.2.1 opentui-ember
 ```
 
 For TypeScript / `.gts` template checking:
@@ -47,7 +53,7 @@ bunx ember-tsc --noEmit
 ### 2. Configure `bunfig.toml` (for Bun)
 
 ```toml
-preload = ["@opentui/ember/preload"]
+preload = ["opentui-ember/preload"]
 ```
 
 ### 3. Write an App (`app.gts`)
@@ -56,7 +62,7 @@ preload = ["@opentui/ember/preload"]
 import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
-import { B, Box, Text, render, useKeyboard, useRenderer } from "@opentui/ember"
+import { B, Box, Text, render, useKeyboard, useRenderer } from "opentui-ember"
 
 export default class App extends Component {
   @tracked count = 0
@@ -91,19 +97,19 @@ await render(App)
 ```bash
 bun app.gts
 # or without bunfig.toml:
-bun --preload @opentui/ember/preload app.gts
+bun --preload opentui-ember/preload app.gts
 ```
 
 **Node.js 26+ (direct `.gjs` / `.gts` execution via ESM loader hook):**
 
 ```bash
-node --experimental-ffi --import @opentui/ember/node-loader app.gts
+node --experimental-ffi --import opentui-ember/node-loader app.gts
 ```
 
 **Bundling with `Bun.build`:**
 
 ```ts
-import emberPlugin from "@opentui/ember/bun-plugin"
+import emberPlugin from "opentui-ember/bun-plugin"
 
 await Bun.build({
   entrypoints: ["./app.gts"],
@@ -119,7 +125,7 @@ await Bun.build({
 
 - `render(Component, rendererOrConfig?, options?)` — Mount an Ember component tree into a `CliRenderer` (or create one from config). Resolves after initial `settled()`. Destroying the renderer synchronously tears down the Ember root.
 - `createRoot(renderer)` — Returns `{ render(Component, args?), unmount() }`.
-- `testRender(Component, testRendererOptions?, renderOptions?)` — Creates a headless test renderer (`@opentui/core/testing`), mounts the component, awaits `settled()`, and returns the test setup with `settled` and `unmount`. (Also exported from `@opentui/ember/test-utils`.)
+- `testRender(Component, testRendererOptions?, renderOptions?)` — Creates a headless test renderer (`@opentui/core/testing`), mounts the component, awaits `settled()`, and returns the test setup with `settled` and `unmount`. (Also exported from `opentui-ember/test-utils`.)
 - `settled()` — Awaits Glimmer's `renderSettled()` so tracked mutations flush to OpenTUI renderables.
 - `OpenTUIOwner` / `RendererService` (`@service("opentui-renderer")`) / `getRenderer(target)` / `getRenderContext(target)` — Ember Owner & DI integration scoped per root.
 
@@ -137,14 +143,14 @@ Capitalized strict-mode components support typed `@args`, `...attributes`, Ember
 
 ### Event Handling (`{{on}}`)
 
-All OpenTUI component events use Ember's `{{on}}` modifier, imported from `@opentui/ember` rather than passed as `@on*` component arguments or Solid-style `on:*` props:
+All OpenTUI component events use Ember's `{{on}}` modifier, imported from `opentui-ember` rather than passed as `@on*` component arguments or Solid-style `on:*` props:
 
 ```gts
 import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
 import type { ContentChangeEvent, CursorChangeEvent, MouseEvent, SelectOption, SubmitEvent } from "@opentui/core"
-import { Box, Input, on, Select, Textarea } from "@opentui/ember"
+import { Box, Input, on, Select, Textarea } from "opentui-ember"
 
 export default class Form extends Component {
   @tracked value = ""
@@ -196,9 +202,9 @@ export default class Form extends Component {
 }
 ```
 
-#### Why `import { on } from "@opentui/ember"`?
+#### Why `import { on } from "opentui-ember"`?
 
-Always import `on` from `@opentui/ember` instead of relying on Ember's built-in DOM `on` keyword (or `@ember/modifier`). At runtime it delegates to Ember's `on` modifier, but its Glint signature types event names and listener parameters against OpenTUI renderables (e.g., `string`, `MouseEvent`, `KeyEvent`, `PasteEvent`, `SelectOption | null`, `SubmitEvent`) rather than browser DOM `Event`.
+Always import `on` from `opentui-ember` instead of relying on Ember's built-in DOM `on` keyword (or `@ember/modifier`). At runtime it delegates to Ember's `on` modifier, but its Glint signature types event names and listener parameters against OpenTUI renderables (e.g., `string`, `MouseEvent`, `KeyEvent`, `PasteEvent`, `SelectOption | null`, `SubmitEvent`) rather than browser DOM `Event`.
 
 Pass `once=true` to automatically remove a listener after its first invocation: `{{on "mousedown" this.handleClick once=true}}`.
 
@@ -244,7 +250,7 @@ One component intentionally retains `@on*` arguments:
 Wrap any `Renderable` subclass in a strict-mode Ember component with `createRenderableComponent`:
 
 ```gts
-import { createRenderableComponent } from "@opentui/ember"
+import { createRenderableComponent } from "opentui-ember"
 import { MyWidgetRenderable } from "./my-widget"
 
 // `@args` are typed from MyWidgetRenderable's constructor options.
@@ -279,8 +285,46 @@ All lifecycle/input hooks accept a destroyable owner/component instance (`this`)
 - `useTerminalDimensions(this)` — Returns tracked reactive `{ width, height }`.
 - `onAnimationTick(this, fps, callback, options?)` / `useAnimationTick(...)` — Animation tick bound to the renderer clock (`undefined` or `<= 0` pauses); returns an `AnimationTickHandle` (`{ setFps(fps), stop() }`) for updating or stopping the rate.
 - `useTimeline(this, options?)`
-- Template modifiers (imported from `@opentui/ember`): `{{on event handler once=true}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
+- Template modifiers (imported from `opentui-ember`): `{{on event handler once=true}}`, `{{ref callback}}`, `{{onKey handler}}`, `{{onResize callback}}`.
 
 ### Scrollback
 
 - `createScrollbackWriter(target, options?)`, `writeEmberToScrollback(renderer, target, options?)` — Offscreen scrollback commit helpers with tracked snapshot dimensions.
+
+## Examples
+
+Build the package first (`bun run build`), then run any example in `examples/` with Bun or Node.js 26+:
+
+```bash
+# Run with Bun
+bun examples/hello-ember.gts
+bun examples/basic.gts
+
+# Run with Node.js 26+
+bun run example:node examples/hello-ember.gts
+bun run example:node examples/basic.gts
+```
+
+## Development
+
+Requires **Bun >= 1.3.14** (pinned at `1.4.1`) and **Node.js >= 26.4.0** (pinned at `26.13.0` in `.node-version`).
+
+```bash
+bun install
+bun run build --ci
+bun run typecheck
+bun run test
+bun run test:js:node
+bun run test:dist --skip-build
+bun run fmt:check
+bun run lint:ci
+```
+
+## Publishing
+
+The repository is configured for direct root-level npm publishing (`files`, `publishConfig`, and `prepack` in `package.json`):
+
+```bash
+bun run pack:check
+npm publish
+```

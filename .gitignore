@@ -1,0 +1,39 @@
+# dependencies
+node_modules
+
+# build and test artifacts
+dist
+out
+packed
+.node-test
+.node-test-local
+*.tgz
+*.tsbuildinfo
+
+# coverage
+coverage
+*.lcov
+
+# logs
+logs
+*.log
+
+# dotenv
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# caches & editors
+.cache
+.eslintcache
+.idea
+Session.vim
+.DS_Store
+screenshot-*.png
+
+# crash dumps
+.crash-dumps/
+/core
+/core.*

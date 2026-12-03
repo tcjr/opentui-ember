@@ -1,6 +1,6 @@
 import { tracked } from "@glimmer/tracking"
 import { CliRenderer, createCliRenderer } from "@opentui/core"
-import { Box, createRoot, Text,onKey} from "@opentui/ember"
+import { Box, createRoot, Text, onKey } from "opentui-ember"
 
 let renderer: CliRenderer|undefined;
 function quit() {

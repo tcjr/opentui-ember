@@ -1,6 +1,6 @@
 import Component from '@glimmer/component';
 import { createCliRenderer } from "@opentui/core"
-import {  createRoot, Text } from "@opentui/ember"
+import { createRoot, Text } from "opentui-ember"
 
 /**
  * Ember Tomster ASCII art view

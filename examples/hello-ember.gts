@@ -1,5 +1,5 @@
 import { createCliRenderer } from "@opentui/core"
-import { Box, createRoot, Text } from "@opentui/ember"
+import { Box, createRoot, Text } from "opentui-ember"
 
 export const App = <template>
   <Box @border={{true}} @padding={{2}}>

@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking"
 import { hash } from "@ember/helper"
 import type Owner from "@ember/owner"
 import { bold, createCliRenderer, fg, italic, t, TextAttributes } from "@opentui/core"
-import { Box, createRoot, Input, on, Text, useKeyboard, useRenderer } from "@opentui/ember"
+import { Box, createRoot, Input, on, Text, useKeyboard, useRenderer } from "opentui-ember"
 
 export class App extends Component {
   @tracked username = ""

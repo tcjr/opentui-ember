@@ -2,7 +2,7 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import type Owner from "@ember/owner"
 import { createCliRenderer, type KeyEvent, type SelectOption } from "@opentui/core"
-import { Box, createRoot, Input, on, Select, Text, useKeyboard, useRenderer } from "@opentui/ember"
+import { Box, createRoot, Input, on, Select, Text, useKeyboard, useRenderer } from "opentui-ember"
 
 const colorOptions: SelectOption[] = [
   { name: "Red", description: "A warm primary color", value: "#ff0000" },

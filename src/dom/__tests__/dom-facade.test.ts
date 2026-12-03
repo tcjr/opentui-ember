@@ -62,7 +62,7 @@ afterEach(async () => {
   }
 })
 
-describe("Milestone 2: @opentui/ember DOM facade, props, and runtime", () => {
+describe("Milestone 2: opentui-ember DOM facade, props, and runtime", () => {
   test("lowercase tags are not OpenTUI elements", async () => {
     const App = setComponentTemplate(
       precompileTemplate(`<box><text>Lowercase</text></box>`, { strictMode: true }),
@@ -232,7 +232,7 @@ describe("Milestone 2: @opentui/ember DOM facade, props, and runtime", () => {
     trackRenderer(setup.renderer)
     const doc = new OpenTUIDocument(setup.renderer)
     const g = globalThis as Record<string | symbol, unknown>
-    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+    const stackKey = Symbol.for("opentui-ember/dom-document-stack")
     const originalDescriptor = Object.getOwnPropertyDescriptor(globalThis, "document")
 
     try {

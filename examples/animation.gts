@@ -1,6 +1,6 @@
 import { get } from "@ember/helper"
 import { createCliRenderer, TextAttributes, type Timeline } from "@opentui/core"
-import { Box, createRoot, on, Text, Tween } from "@opentui/ember"
+import { Box, createRoot, on, Text, Tween } from "opentui-ember"
 
 const STATS = [
   { name: "CPU", key: "cpu", color: "#6a5acd" },

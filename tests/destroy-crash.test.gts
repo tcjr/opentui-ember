@@ -225,7 +225,7 @@ describe("Ember Renderer - Destroy & Crash Safety", () => {
   it("restores globalThis.document and root wrapper when a component destructor throws", async () => {
     const setup = await createTestRenderer({ width: 30, height: 5 })
     const g = globalThis as Record<string | symbol, unknown>
-    const stackKey = Symbol.for("@opentui/ember/dom-document-stack")
+    const stackKey = Symbol.for("opentui-ember/dom-document-stack")
 
     class BoomUnmount extends Component {
       constructor(owner: any, args: any) {

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.1"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".node-version"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check formatting
+        run: bun run fmt:check
+
+      - name: Lint
+        run: bun run lint:ci
+
+      - name: Build
+        run: bun run build --ci
+
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: Test (Bun)
+        run: bun run test
+
+      - name: Test (Node 26)
+        run: bun run test:js:node
+
+      - name: Test packed consumer
+        run: bun run test:dist --skip-build

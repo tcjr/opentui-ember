@@ -3,7 +3,7 @@ import { tracked } from "@glimmer/tracking"
 import type Owner from "@ember/owner"
 import { registerDestructor } from "@ember/destroyable"
 import { createCliRenderer, type KeyEvent, type SelectOption } from "@opentui/core"
-import { B, Box, Br, createRoot, on, Select, Span, Text, useKeyboard, useRenderer } from "@opentui/ember"
+import { B, Box, Br, createRoot, on, Select, Span, Text, useKeyboard, useRenderer } from "opentui-ember"
 
 interface StatusTextSignature {
   Args: {

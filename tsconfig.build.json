@@ -10,12 +10,7 @@
     "types": ["bun", "node"],
     "skipLibCheck": true,
     "module": "ESNext",
-    "moduleResolution": "bundler",
-    "baseUrl": ".",
-    "paths": {
-      "@opentui/core": ["../core/dist"],
-      "@opentui/core/*": ["../core/dist/*"]
-    }
+    "moduleResolution": "bundler"
   },
   "include": [
     "index.ts",
@@ -24,6 +19,7 @@
     "scripts/ember-plugin.ts",
     "scripts/ember-transform.ts",
     "scripts/node-loader.ts",
+    "scripts/preload.ts",
     "scripts/runtime-plugin-support.ts",
     "scripts/runtime-plugin-support-configure.ts"
   ],
@@ -33,11 +29,14 @@
     "**/*.test.gjs",
     "**/*.spec.ts",
     "dist/**/*",
+    ".node-test/**/*",
+    ".node-test-local/**/*",
     "examples/**/*",
     "node_modules/**/*",
-    "../core/**/*",
     "scripts/build.ts",
-    "scripts/preload.ts",
+    "scripts/bun-test-node.ts",
+    "scripts/bun-test-preload.ts",
+    "scripts/node26.mjs",
     "scripts/test-node.ts",
     "scripts/test-packed-consumer.ts"
   ]

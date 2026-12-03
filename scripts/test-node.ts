@@ -1,23 +1,20 @@
 import { spawnSync } from "node:child_process"
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
-import { dirname, join, relative, resolve } from "node:path"
+import { mkdirSync, readdirSync, realpathSync, rmSync } from "node:fs"
+import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
-import { requireNode26 } from "../../../scripts/node26.mjs"
+import { requireNode26 } from "./node26.mjs"
 import { createEmberTransformPlugin } from "./ember-plugin.js"
 
 const scriptDir = dirname(fileURLToPath(import.meta.url))
 const packageRoot = resolve(scriptDir, "..")
-const workspaceRoot = resolve(packageRoot, "..", "..")
-const corePackageRoot = resolve(packageRoot, "..", "core")
-const coreDistRoot = resolve(corePackageRoot, "dist")
 const outDir = resolve(packageRoot, ".node-test")
 const localDir = resolve(packageRoot, ".node-test-local")
 const nodeTestTimeoutMs = 30_000
 const nodeProcessTimeoutMs = 5 * 60_000
 const nodePath = requireNode26()
 
-// Tests that specifically exercise Bun-only plugin APIs, raw Bun spawn flags, workspace ember-tsc CLI,
+// Tests that specifically exercise Bun-only plugin APIs, raw Bun spawn flags, ember-tsc CLI,
 // or Bun test-discovery wrapper for .gjs/.gts suites.
 const nodeExcludedTests = new Set([
   "ember-plugin.test.ts",
@@ -48,22 +45,20 @@ try {
   rmSync(outDir, { recursive: true, force: true })
   mkdirSync(outDir, { recursive: true })
 
-  ensureCoreBuildArtifacts()
-  writeCoreDistProxyPackage()
-
   for (const entry of testEntries) {
     await buildEntryPoint(entry.source, entry.output)
   }
-  await buildEntryPoint("../core/src/testing/bun-test-node.ts", "src/testing/bun-test-node.js")
+  await buildEntryPoint("scripts/bun-test-node.ts", "src/testing/bun-test-node.js")
 
   mkdirSync(localDir, { recursive: true })
+  const allowedReadRoots = [...new Set([packageRoot, realpathSync(packageRoot)])]
   exitCode = run(
     nodePath,
     [
       "--disable-warning=SecurityWarning",
       "--disable-warning=ExperimentalWarning",
       "--permission",
-      `--allow-fs-read=${workspaceRoot}`,
+      ...allowedReadRoots.map((root) => `--allow-fs-read=${root}`),
       ...(process.env.OTUI_ASSET_ROOT ? [`--allow-fs-read=${resolve(process.env.OTUI_ASSET_ROOT)}`] : []),
       `--allow-fs-write=${outDir}`,
       `--allow-fs-write=${localDir}`,
@@ -110,49 +105,6 @@ async function buildEntryPoint(source: string, output: string): Promise<void> {
     }
     process.exit(1)
   }
-}
-
-function ensureCoreBuildArtifacts(): void {
-  const nativePackageName = `@opentui/core-${process.platform}-${process.arch}`
-  const nativePackageDir = join(corePackageRoot, "node_modules", nativePackageName)
-  const hasCoreDist = existsSync(join(coreDistRoot, "index.node.js")) && existsSync(join(coreDistRoot, "testing.js"))
-
-  if (hasCoreDist && existsSync(nativePackageDir)) {
-    return
-  }
-
-  const buildExitCode = run("bun", ["run", "build"], { cwd: corePackageRoot })
-  if (buildExitCode !== 0) {
-    process.exit(buildExitCode)
-  }
-}
-
-function writeCoreDistProxyPackage(): void {
-  const proxyDir = join(outDir, "node_modules", "@opentui", "core")
-  mkdirSync(proxyDir, { recursive: true })
-
-  const relativeCoreDistIndex = relative(proxyDir, join(coreDistRoot, "index.node.js")).replaceAll("\\", "/")
-  const relativeCoreDistTesting = relative(proxyDir, join(coreDistRoot, "testing.js")).replaceAll("\\", "/")
-
-  writeFileSync(join(proxyDir, "index.js"), `export * from ${JSON.stringify(relativeCoreDistIndex)}\n`)
-  writeFileSync(join(proxyDir, "testing.js"), `export * from ${JSON.stringify(relativeCoreDistTesting)}\n`)
-
-  writeFileSync(
-    join(proxyDir, "package.json"),
-    JSON.stringify(
-      {
-        name: "@opentui/core",
-        private: true,
-        type: "module",
-        exports: {
-          ".": "./index.js",
-          "./testing": "./testing.js",
-        },
-      },
-      null,
-      2,
-    ),
-  )
 }
 
 function run(

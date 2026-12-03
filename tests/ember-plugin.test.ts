@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
 import { runtimeModuleIdForSpecifier } from "@opentui/core/runtime-plugin"
-import { requireNode26 } from "../../../scripts/node26.mjs"
+import { requireNode26 } from "../scripts/node26.mjs"
 import {
   createEmberTransformPlugin,
   ensureEmberTransformPlugin,
