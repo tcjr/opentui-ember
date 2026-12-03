@@ -59,7 +59,7 @@ function runEmberTscOnFiles(files: Record<string, string>) {
 }
 
 describe("Ember .gts Glint typechecking", () => {
-  it("passes ember-tsc on valid positive .gts component, modifier, and lowercase tag usage", () => {
+  it("passes ember-tsc on valid positive .gts component and modifier usage", () => {
     const result = runEmberTscOnFiles({
       "positive.gts": `
 import Component from "@glimmer/component"
@@ -191,8 +191,6 @@ export class PositiveExample extends Component {
       <Portal>
         <Text>In portal</Text>
       </Portal>
-      <box border><text>Lowercase</text></box>
-      <input {{on "input" this.handleInput}} />
     </Box>
   </template>
 }

@@ -1,8 +1,5 @@
 import { TextAttributes, TextNodeRenderable, type RenderContext, type TextNodeOptions } from "@opentui/core"
 
-export const textNodeKeys = ["span", "b", "strong", "i", "em", "u", "br", "a"] as const
-export type TextNodeKey = (typeof textNodeKeys)[number]
-
 export class SpanRenderable extends TextNodeRenderable {
   protected readonly _ctx: RenderContext | null
 
@@ -13,34 +10,27 @@ export class SpanRenderable extends TextNodeRenderable {
 }
 
 class TextModifierRenderable extends SpanRenderable {
-  constructor(options: TextNodeOptions, modifier?: TextNodeKey) {
+  constructor(options: TextNodeOptions, attribute: number) {
     super(null, options)
-
-    if (modifier === "b" || modifier === "strong") {
-      this.attributes = (this.attributes || 0) | TextAttributes.BOLD
-    } else if (modifier === "i" || modifier === "em") {
-      this.attributes = (this.attributes || 0) | TextAttributes.ITALIC
-    } else if (modifier === "u") {
-      this.attributes = (this.attributes || 0) | TextAttributes.UNDERLINE
-    }
+    this.attributes = (this.attributes || 0) | attribute
   }
 }
 
 export class BoldSpanRenderable extends TextModifierRenderable {
   constructor(_ctx: RenderContext | null, options: TextNodeOptions) {
-    super(options, "b")
+    super(options, TextAttributes.BOLD)
   }
 }
 
 export class ItalicSpanRenderable extends TextModifierRenderable {
   constructor(_ctx: RenderContext | null, options: TextNodeOptions) {
-    super(options, "i")
+    super(options, TextAttributes.ITALIC)
   }
 }
 
 export class UnderlineSpanRenderable extends TextModifierRenderable {
   constructor(_ctx: RenderContext | null, options: TextNodeOptions) {
-    super(options, "u")
+    super(options, TextAttributes.UNDERLINE)
   }
 }
 

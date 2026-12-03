@@ -531,11 +531,11 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
     if (this.renderable) {
       if (newNode instanceof OpenTUITextNode) {
         if (!isTextContainerRenderable(this.renderable) && /\S/.test(newNode.data)) {
-          throw new Error(`Text must be created inside of a <Text> / <text> component: ${JSON.stringify(newNode.data)}`)
+          throw new Error(`Text must be created inside of a <Text> component: ${JSON.stringify(newNode.data)}`)
         }
       } else if (newNode instanceof OpenTUIElement && newNode.renderable) {
         if (isTextNodeRenderable(newNode.renderable) && !isTextContainerRenderable(this.renderable)) {
-          throw new Error(`Text must be created inside of a <Text> / <text> component: <${newNode.localName}>`)
+          throw new Error(`Text must be created inside of a <Text> component: ${newNode.renderable.constructor.name}`)
         }
       }
     }

@@ -36,7 +36,6 @@ import {
   TimeToFirstDraw,
   U,
   createRenderableComponent,
-  extend,
   testRender,
   useRenderer,
 } from "../index.js"
@@ -124,7 +123,7 @@ describe("Ember Renderer | Layout & Text Parity Tests", () => {
       }
 
       await expect(testRender(OrphanText, { width: 30, height: 5 })).rejects.toThrow(
-        /Text must be created inside of a <Text> \/ <text> component/,
+        /Text must be created inside of a <Text> component/,
       )
 
       class OrphanSpan extends Component {
@@ -134,7 +133,7 @@ describe("Ember Renderer | Layout & Text Parity Tests", () => {
       }
 
       await expect(testRender(OrphanSpan, { width: 30, height: 5 })).rejects.toThrow(
-        /Text must be created inside of a <Text> \/ <text> component/,
+        /Text must be created inside of a <Text> component/,
       )
     })
   })
@@ -391,10 +390,9 @@ describe("Ember Renderer | Layout & Text Parity Tests", () => {
       expect(frame).toContain("FOOTER")
     })
 
-    it("supports extend() and createRenderableComponent() for custom renderables", async () => {
+    it("supports createRenderableComponent() for custom renderables", async () => {
       class CustomPanelRenderable extends BoxRenderable {}
-      extend({ "custom-panel": CustomPanelRenderable })
-      const CustomPanel = createRenderableComponent("custom-panel")
+      const CustomPanel = createRenderableComponent(CustomPanelRenderable)
 
       const App = setComponentTemplate(
         precompileTemplate(

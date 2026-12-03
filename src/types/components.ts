@@ -24,7 +24,7 @@ import type {
   LinkRenderable,
   SpanRenderable,
   UnderlineSpanRenderable,
-} from "../catalogue/text.js"
+} from "../renderables/text.js"
 import type { OpenTUIElement } from "../dom/element.js"
 import type {
   AsciiFontProps,

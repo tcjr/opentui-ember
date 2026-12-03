@@ -42,7 +42,7 @@ import type {
   LinkRenderable,
   SpanRenderable,
   UnderlineSpanRenderable,
-} from "../catalogue/text.js"
+} from "../renderables/text.js"
 import type { OpenTUIElement } from "../dom/element.js"
 
 type UppercaseLetter =
@@ -242,16 +242,3 @@ export type ExtendedComponentProps<
 > = OmitEventProps<TOptions> & {
   style?: Partial<Omit<OmitEventProps<TOptions>, GetNonStyledProperties<TConstructor>>>
 } & ElementProps<ExtractRenderable<TConstructor>>
-
-/** Helper type to map a component catalogue to typed component arg records. */
-export type ExtendedIntrinsicElements<TComponentCatalogue extends Record<string, RenderableConstructor>> = {
-  [TComponentName in keyof TComponentCatalogue]: ExtendedComponentProps<TComponentCatalogue[TComponentName]>
-}
-
-/**
- * Global augmentation interface for extended components.
- * Consumers can augment this interface via `declare module "@opentui/ember"`.
- */
-export interface OpenTUIComponents {
-  [componentName: string]: RenderableConstructor
-}

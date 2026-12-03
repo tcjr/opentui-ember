@@ -1,6 +1,7 @@
 import Component from "@glimmer/component"
 import { setComponentTemplate } from "@ember/component"
 import { precompileTemplate } from "@ember/template-compilation"
+import { registerRenderable } from "../dom/registry.js"
 import type { RenderableConstructor } from "../types/elements.js"
 import type { ExtendedRenderableComponent } from "../types/components.js"
 import { applyProps } from "./apply-props.js"
@@ -13,10 +14,11 @@ const renderableTemplate = precompileTemplate(
   },
 )
 
-export function createRenderableComponent<TConstructor extends RenderableConstructor = RenderableConstructor>(
-  tagName: string,
+/** Wraps an OpenTUI renderable class in an Ember component that renders it. */
+export function createRenderableComponent<TConstructor extends RenderableConstructor>(
+  Ctor: TConstructor,
 ): ExtendedRenderableComponent<TConstructor> {
-  const elementTagName = tagName.startsWith("opentui-") ? tagName : `opentui-${tagName}`
+  const elementTagName = registerRenderable(Ctor)
 
   class OpenTUIRenderableComponent extends Component {
     public readonly elementTagName = elementTagName

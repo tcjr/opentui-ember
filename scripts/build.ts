@@ -175,16 +175,11 @@ console.log("Building components and test-utils entry points...")
 writeFileSync(
   join(distDir, "components.js"),
   `export {
-  baseComponents,
   BoldSpanRenderable,
-  componentCatalogue,
-  extend,
-  getComponentCatalogue,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
   SpanRenderable,
-  textNodeKeys,
   UnderlineSpanRenderable,
 } from ${JSON.stringify(packageJson.name)}\n`,
 )
@@ -233,29 +228,6 @@ if (tscResult.status !== 0) {
   console.warn("Warning: TypeScript declaration generation failed")
 } else {
   console.log("TypeScript declarations generated")
-}
-
-const glintDtsSource = join(rootDir, "src", "types", "glint.d.ts")
-if (existsSync(glintDtsSource)) {
-  const glintDtsDest = join(distDir, "src", "types", "glint.d.ts")
-  mkdirSync(dirname(glintDtsDest), { recursive: true })
-  copyFileSync(glintDtsSource, glintDtsDest)
-
-  const typesIndexDts = join(distDir, "src", "types", "index.d.ts")
-  if (existsSync(typesIndexDts)) {
-    const content = readFileSync(typesIndexDts, "utf8")
-    if (!content.includes("./glint.d.ts")) {
-      writeFileSync(typesIndexDts, `/// <reference path="./glint.d.ts" />\n${content}`)
-    }
-  }
-
-  const rootIndexDts = join(distDir, "index.d.ts")
-  if (existsSync(rootIndexDts)) {
-    const content = readFileSync(rootIndexDts, "utf8")
-    if (!content.includes("./src/types/glint.d.ts")) {
-      writeFileSync(rootIndexDts, `/// <reference path="./src/types/glint.d.ts" />\n${content}`)
-    }
-  }
 }
 
 mkdirSync(join(distDir, "scripts"), { recursive: true })

@@ -6,8 +6,11 @@ import { precompileTemplate } from "@ember/template-compilation"
 import { type BaseRenderable, BoxRenderable, isRenderable, Renderable, type RenderContext } from "@opentui/core"
 import { OpenTUIDocument } from "../dom/document.js"
 import { OpenTUIElement } from "../dom/element.js"
+import { registerRenderable } from "../dom/registry.js"
 import { useRenderer } from "../hooks/lifecycle.js"
 import type { PortalProps, PortalSignature } from "../types/components.js"
+
+const BOX_TAG_NAME = registerRenderable(BoxRenderable)
 
 const portalTemplate = precompileTemplate(
   `{{#in-element this.portalElement insertBefore=null}}{{yield}}{{/in-element}}`,
@@ -75,7 +78,7 @@ export class Portal extends Component<PortalSignature> {
       const doc = new OpenTUIDocument(targetCtx)
       this.docs.add(doc)
 
-      const boxEl = doc.createElement("box") as OpenTUIElement<BoxRenderable>
+      const boxEl = doc.createElement(BOX_TAG_NAME) as OpenTUIElement<BoxRenderable>
       targetRenderable.add(boxEl.renderable)
 
       this.currentTarget = targetRenderable
@@ -98,7 +101,7 @@ export class Portal extends Component<PortalSignature> {
       const doc = new OpenTUIDocument(targetCtx)
       this.docs.add(doc)
 
-      const boxEl = doc.createElement("box") as OpenTUIElement<BoxRenderable>
+      const boxEl = doc.createElement(BOX_TAG_NAME) as OpenTUIElement<BoxRenderable>
       targetRenderable.add(boxEl.renderable)
 
       this.currentTarget = targetRenderable

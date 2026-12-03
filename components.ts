@@ -1,18 +1,10 @@
 export {
-  baseComponents,
   BoldSpanRenderable,
-  componentCatalogue,
-  extend,
-  getComponentCatalogue,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
   SpanRenderable,
-  textNodeKeys,
   UnderlineSpanRenderable,
-  type BaseComponentKey,
-  type ComponentCatalogue,
   type LinkOptions,
-  type RenderableConstructor,
-  type TextNodeKey,
-} from "./src/catalogue/index.js"
+} from "./src/renderables/index.js"
+export type { RenderableConstructor } from "./src/types/elements.js"

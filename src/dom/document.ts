@@ -5,8 +5,7 @@ import {
   type RenderContext,
   type RootRenderable,
 } from "@opentui/core"
-import { getComponentCatalogue } from "../catalogue/catalogue.js"
-import { getNextId } from "../utils/id-counter.js"
+import { createRegisteredRenderable } from "./registry.js"
 import { OpenTUIComment } from "./comment.js"
 import { OpenTUIElement } from "./element.js"
 import { OpenTUIDocumentFragment } from "./fragment.js"
@@ -102,21 +101,17 @@ export class OpenTUIDocument extends OpenTUINode {
   }
 
   public createBackingRenderable(tagName: string, idOverride?: string): BaseRenderable | null {
-    const catalogue = getComponentCatalogue()
-    const resolvedKey =
-      tagName.startsWith("opentui-") && !catalogue[tagName] ? tagName.slice("opentui-".length) : tagName
-    const Ctor = catalogue[resolvedKey]
-
-    if (!Ctor) {
-      // Glimmer DOMOperations creates a detached "div" (uselessElement) per Renderer instance.
-      if (tagName === "div") {
-        return null
-      }
-      throw new Error(`[OpenTUI/Ember] Unknown component type: ${tagName}`)
+    const renderable = createRegisteredRenderable(tagName, this.renderContext, idOverride)
+    if (renderable) {
+      return renderable
     }
-
-    const id = idOverride && idOverride.length > 0 ? idOverride : getNextId(resolvedKey)
-    return new Ctor(this.renderContext, { id })
+    // Glimmer DOMOperations creates a detached "div" (uselessElement) per Renderer instance.
+    if (tagName === "div") {
+      return null
+    }
+    throw new Error(
+      `[OpenTUI/Ember] Unknown element <${tagName}>. Use OpenTUI components such as <Box> and <Text>, or wrap a custom renderable with createRenderableComponent().`,
+    )
   }
 
   private createElementInternal(tagName: string, namespaceURI: string | null): OpenTUIElement {

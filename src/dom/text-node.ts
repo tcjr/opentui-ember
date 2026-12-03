@@ -121,7 +121,7 @@ export class OpenTUITextNode extends OpenTUINode {
 
     if (!isTextContainerRenderable(parentRenderable)) {
       if (/\S/.test(this._data)) {
-        throw new Error(`Text must be created inside of a <Text> / <text> component: ${JSON.stringify(this._data)}`)
+        throw new Error(`Text must be created inside of a <Text> component: ${JSON.stringify(this._data)}`)
       }
       return
     }

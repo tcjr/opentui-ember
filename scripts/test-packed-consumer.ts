@@ -250,9 +250,9 @@ export class ConsumerApp extends Component {
       <Portal>
         <Text>Overlay</Text>
       </Portal>
-      <box flexDirection="row" {{ref this.captureBox}}><text>lowercase</text></box>
-      {{! @glint-expect-error: <box> resolves to BoxRenderable via glint.d.ts, not TextRenderable }}
-      <box {{ref this.captureText}} />
+      <Box @flexDirection="row" {{ref this.captureBox}}><Text>Row</Text></Box>
+      {{! @glint-expect-error: <Box> renders a BoxRenderable, not a TextRenderable }}
+      <Box {{ref this.captureText}} />
     </Box>
   </template>
 }
@@ -379,7 +379,7 @@ const testUtilsRuntime = await import(${JSON.stringify(`${packageJson.name}/test
 assert.equal(typeof emberRuntime.testRender, "function")
 assert.equal(typeof emberRuntime.render, "function")
 assert.equal(typeof emberRuntime.createRoot, "function")
-assert.equal(componentsRuntime.getComponentCatalogue(), emberRuntime.getComponentCatalogue())
+assert.equal(componentsRuntime.SpanRenderable, emberRuntime.SpanRenderable)
 assert.equal(testUtilsRuntime.testRender, emberRuntime.testRender)
 
 const result = await run()
@@ -477,14 +477,14 @@ export async function run() {
     `import assert from "node:assert/strict"
 
 import { ensureRuntimePluginSupport } from ${JSON.stringify(`${packageJson.name}/runtime-plugin-support/configure`)}
-import { Box, Text, getComponentCatalogue, testRender } from ${JSON.stringify(packageJson.name)}
-import { getComponentCatalogue as getComponentsEntrypointCatalogue } from ${JSON.stringify(`${packageJson.name}/components`)}
+import { Box, SpanRenderable, Text, testRender } from ${JSON.stringify(packageJson.name)}
+import { SpanRenderable as EntrypointSpanRenderable } from ${JSON.stringify(`${packageJson.name}/components`)}
 import { testRender as testUtilsRender } from ${JSON.stringify(`${packageJson.name}/test-utils`)}
 import { setComponentTemplate } from "@ember/component"
 import templateOnly from "@ember/component/template-only"
 import { precompileTemplate } from "@ember/template-compilation"
 
-assert.equal(getComponentsEntrypointCatalogue(), getComponentCatalogue())
+assert.equal(EntrypointSpanRenderable, SpanRenderable)
 assert.equal(testUtilsRender, testRender)
 
 const Plain = setComponentTemplate(

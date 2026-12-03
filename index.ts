@@ -14,25 +14,16 @@ export {
 } from "./src/runtime/index.js"
 export { testRender, type EmberTestRendererSetup } from "./src/testing.js"
 
-// Catalogue APIs
+// Renderables backing the text modifier components
 export {
-  baseComponents,
   BoldSpanRenderable,
-  componentCatalogue,
-  extend,
-  getComponentCatalogue,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
   SpanRenderable,
-  textNodeKeys,
   UnderlineSpanRenderable,
-  type BaseComponentKey,
-  type ComponentCatalogue,
   type LinkOptions,
-  type RenderableConstructor,
-  type TextNodeKey,
-} from "./src/catalogue/index.js"
+} from "./src/renderables/index.js"
 
 // Components & internal modifiers
 export {
@@ -150,7 +141,6 @@ export type {
   DiffSignature,
   ElementProps,
   ExtendedComponentProps,
-  ExtendedIntrinsicElements,
   ExtendedRenderableComponent,
   ExtractRenderable,
   ExtractRenderableOptions,
@@ -171,11 +161,11 @@ export type {
   NonStyledProps,
   OmitEventProps,
   OpenTUIComponentElement,
-  OpenTUIComponents,
   OpenTUIEmberComponent,
   PortalProps,
   PortalSignature,
   RenderableComponentSignature,
+  RenderableConstructor,
   ScrollBoxProps,
   ScrollBoxSignature,
   SelectProps,

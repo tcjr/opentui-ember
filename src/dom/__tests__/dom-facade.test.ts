@@ -8,13 +8,10 @@ import type Owner from "@ember/owner"
 import { service } from "@ember/service"
 import { precompileTemplate } from "@ember/template-compilation"
 import {
-  ASCIIFontRenderable,
   BoxRenderable,
   createTimeline,
   ImageRenderable,
   InputRenderable,
-  LineNumberRenderable,
-  TabSelectRenderable,
   TextareaRenderable,
   TextNodeRenderable,
   TextRenderable,
@@ -24,8 +21,7 @@ import { createTestRenderer, ManualClock } from "@opentui/core/testing"
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
-import { baseComponents, extend, getComponentCatalogue } from "../../../components.js"
-import { on } from "../../../index.js"
+import { B, Box, Br, I, Input, on, Span, Text } from "../../../index.js"
 import { transformEmberSource } from "../../../scripts/ember-transform.js"
 import {
   createRoot,
@@ -37,7 +33,17 @@ import {
   type RendererService,
 } from "../../runtime/index.js"
 import { testRender } from "../../testing.js"
+import { SpanRenderable } from "../../renderables/text.js"
 import { OpenTUIComment, OpenTUIDocument, OpenTUIElement, OpenTUITextNode, pushGlobalDocument } from "../index.js"
+import { registerRenderable } from "../registry.js"
+
+const emberEntry = pathToFileURL(join(import.meta.dir, "../../../index.ts")).href
+const BOX_TAG = registerRenderable(BoxRenderable)
+const TEXT_TAG = registerRenderable(TextRenderable)
+const INPUT_TAG = registerRenderable(InputRenderable)
+const TEXTAREA_TAG = registerRenderable(TextareaRenderable)
+const SPAN_TAG = registerRenderable(SpanRenderable)
+const IMAGE_TAG = registerRenderable(ImageRenderable)
 
 const activeRenderers: CliRenderer[] = []
 
@@ -56,67 +62,13 @@ afterEach(async () => {
   }
 })
 
-describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime", () => {
-  test("catalogue includes all 14 renderables, 8 text modifiers, and kebab/snake aliases", () => {
-    const catalogue = getComponentCatalogue()
-    const expectedKeys = [
-      "box",
-      "text",
-      "code",
-      "diff",
-      "markdown",
-      "input",
-      "select",
-      "textarea",
-      "scrollbox",
-      "ascii-font",
-      "ascii_font",
-      "tab-select",
-      "tab_select",
-      "line-number",
-      "line_number",
-      "image",
-      "video",
-      "span",
-      "br",
-      "b",
-      "strong",
-      "i",
-      "em",
-      "u",
-      "a",
-    ] as const
-
-    for (const key of expectedKeys) {
-      expect(catalogue[key]).toBeDefined()
-      expect(baseComponents[key]).toBeDefined()
-    }
-    expect(catalogue["ascii-font"]).toBe(ASCIIFontRenderable)
-    expect(catalogue.ascii_font).toBe(ASCIIFontRenderable)
-    expect(catalogue["tab-select"]).toBe(TabSelectRenderable)
-    expect(catalogue.tab_select).toBe(TabSelectRenderable)
-    expect(catalogue["line-number"]).toBe(LineNumberRenderable)
-    expect(catalogue.line_number).toBe(LineNumberRenderable)
-  })
-
-  test("extend() registers custom renderables and mounts them in lowercase templates", async () => {
-    class CustomCardRenderable extends BoxRenderable {}
-    extend({ "custom-card": CustomCardRenderable })
-
+describe("Milestone 2: @opentui/ember DOM facade, props, and runtime", () => {
+  test("lowercase tags are not OpenTUI elements", async () => {
     const App = setComponentTemplate(
-      precompileTemplate(`<custom-card border><text>Extended</text></custom-card>`, { strictMode: true }),
+      precompileTemplate(`<box><text>Lowercase</text></box>`, { strictMode: true }),
       templateOnly(),
     )
-
-    const setup = await testRender(App, { width: 20, height: 5 })
-    trackRenderer(setup.renderer)
-    await setup.renderOnce()
-
-    const rootChildren = setup.renderer.root.getChildren()
-    expect(rootChildren.length).toBe(1)
-    expect(rootChildren[0]).toBeInstanceOf(CustomCardRenderable)
-    expect((rootChildren[0] as BoxRenderable).border).toBe(true)
-    expect(setup.captureCharFrame()).toContain("Extended")
+    await expect(testRender(App, { width: 20, height: 5 })).rejects.toThrow("Unknown element <box>")
   })
 
   test("mounts compiled .gjs and .gts components via testRender, createRoot, and render", async () => {
@@ -126,12 +78,13 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         `
         import Component from "@glimmer/component"
         import { tracked } from "@glimmer/tracking"
+        import { Box, Text } from ${JSON.stringify(emberEntry)}
         export default class GjsBadge extends Component {
           @tracked label = "from-gjs"
           <template>
-            <box border>
-              <text>{{this.label}}</text>
-            </box>
+            <Box @border={{true}}>
+              <Text>{{this.label}}</Text>
+            </Box>
           </template>
         }
         `,
@@ -142,6 +95,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         `
         import Component from "@glimmer/component"
         import { tracked } from "@glimmer/tracking"
+        import { Text } from ${JSON.stringify(emberEntry)}
 
         export interface GreetingArgs {
           Args: { name: string }
@@ -150,7 +104,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         export default class GtsGreeting extends Component<GreetingArgs> {
           @tracked suffix: string = "!"
           <template>
-            <text>Hi {{@name}}{{this.suffix}}</text>
+            <Text>Hi {{@name}}{{this.suffix}}</Text>
           </template>
         }
         `,
@@ -195,7 +149,13 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
           return "Recovered"
         }
         static {
-          setComponentTemplate(precompileTemplate(`<box><text>{{this.label}}</text></box>`, { strictMode: true }), this)
+          setComponentTemplate(
+            precompileTemplate(`<Box><Text>{{this.label}}</Text></Box>`, {
+              strictMode: true,
+              scope: () => ({ Box, Text }),
+            }),
+            this,
+          )
         }
       }
       const retryRoot = createRoot(setupRetry.renderer)
@@ -230,7 +190,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
       }
 
       static {
-        setComponentTemplate(precompileTemplate(`<text>owner-ok</text>`, { strictMode: true }), this)
+        setComponentTemplate(
+          precompileTemplate(`<Text>owner-ok</Text>`, { strictMode: true, scope: () => ({ Text }) }),
+          this,
+        )
       }
     }
 
@@ -326,18 +289,18 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         setComponentTemplate(
           precompileTemplate(
             `
-            <box id="container" flexDirection="column">
-              <text id="head">Head</text>
+            <Box @id="container" @flexDirection="column">
+              <Text @id="head">Head</Text>
               {{#if this.state.showMiddle}}
-                <text id="mid">Middle</text>
+                <Text @id="mid">Middle</Text>
               {{/if}}
               {{#each this.state.items key="id" as |item|}}
-                <text id={{item.id}}>{{item.label}}</text>
+                <Text @id={{item.id}}>{{item.label}}</Text>
               {{/each}}
-              <text id="tail">Tail</text>
-            </box>
+              <Text @id="tail">Tail</Text>
+            </Box>
             `,
-            { strictMode: true },
+            { strictMode: true, scope: () => ({ Box, Text }) },
           ),
           this,
         )
@@ -374,7 +337,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(frame).toContain("Inserted")
     expect(frame).toContain("Tail")
 
-    // Also verify {{#if}} inside <text> with sibling <b> nodes anchors accurately
+    // Also verify {{#if}} inside <Text> with sibling <B> nodes anchors accurately
     class TextIfState {
       @tracked showMid = false
     }
@@ -383,8 +346,9 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
       state = textIfState
       static {
         setComponentTemplate(
-          precompileTemplate(`<text>Head{{#if this.state.showMid}}<b>-Mid</b>{{/if}}<b>-Tail</b></text>`, {
+          precompileTemplate(`<Text>Head{{#if this.state.showMid}}<B>-Mid</B>{{/if}}<B>-Tail</B></Text>`, {
             strictMode: true,
+            scope: () => ({ Text, B }),
           }),
           this,
         )
@@ -411,10 +375,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     trackRenderer(setup.renderer)
     const doc = new OpenTUIDocument(setup.renderer)
 
-    const parentA = doc.createElement("box")
-    const parentB = doc.createElement("box")
-    const child = doc.createElement("box")
-    const childText = doc.createElement("text")
+    const parentA = doc.createElement(BOX_TAG)
+    const parentB = doc.createElement(BOX_TAG)
+    const child = doc.createElement(BOX_TAG)
+    const childText = doc.createElement(TEXT_TAG)
     const textContent = doc.createTextNode("Moved")
     childText.appendChild(textContent)
     child.appendChild(childText)
@@ -431,7 +395,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
 
     // Move from parentA to parentB before a comment anchor
     const anchor = doc.createComment("anchor")
-    const afterBox = doc.createElement("box")
+    const afterBox = doc.createElement(BOX_TAG)
     parentB.appendChild(anchor)
     parentB.appendChild(afterBox)
     parentB.insertBefore(child, anchor)
@@ -468,13 +432,13 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         setComponentTemplate(
           precompileTemplate(
             `
-            <box id="list">
+            <Box @id="list">
               {{#each this.state.items key="id" as |item|}}
-                <box id={{item.id}}><text>{{item.label}}</text></box>
+                <Box @id={{item.id}}><Text>{{item.label}}</Text></Box>
               {{/each}}
-            </box>
+            </Box>
             `,
-            { strictMode: true },
+            { strictMode: true, scope: () => ({ Box, Text }) },
           ),
           this,
         )
@@ -500,56 +464,56 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(beforeSecond.isDestroyed).toBe(false)
   })
 
-  test("enforces text & whitespace semantics inside layout containers and <text> containers", async () => {
-    // 1. Non-whitespace orphan text inside <box> throws
+  test("enforces text & whitespace semantics inside layout containers and <Text> containers", async () => {
+    // 1. Non-whitespace orphan text inside <Box> throws
     const OrphanText = setComponentTemplate(
-      precompileTemplate(`<box>Not inside text</box>`, { strictMode: true }),
+      precompileTemplate(`<Box>Not inside text</Box>`, { strictMode: true, scope: () => ({ Box }) }),
       templateOnly(),
     )
     await expect(testRender(OrphanText, { width: 20, height: 5 })).rejects.toThrow(
-      /Text must be created inside of a <Text> \/ <text> component/,
+      /Text must be created inside of a <Text> component/,
     )
 
-    // 2. Text modifier <span> outside <text> throws
+    // 2. Text modifier <Span> outside <Text> throws
     const OrphanSpan = setComponentTemplate(
-      precompileTemplate(`<box><span>Orphan span</span></box>`, { strictMode: true }),
+      precompileTemplate(`<Box><Span>Orphan span</Span></Box>`, { strictMode: true, scope: () => ({ Box, Span }) }),
       templateOnly(),
     )
     await expect(testRender(OrphanSpan, { width: 20, height: 5 })).rejects.toThrow(
-      /Text must be created inside of a <Text> \/ <text> component/,
+      /Text must be created inside of a <Text> component/,
     )
 
-    // 3. Dynamic orphan text update inside <box> throws
+    // 3. Dynamic orphan text update inside <Box> throws
     const setupDoc = await createTestRenderer({ width: 20, height: 5 })
     trackRenderer(setupDoc.renderer)
     const doc = new OpenTUIDocument(setupDoc.renderer)
-    const box = doc.createElement("box")
+    const box = doc.createElement(BOX_TAG)
     const dynText = doc.createTextNode("")
     box.appendChild(dynText)
     expect(() => {
       dynText.nodeValue = "oops"
-    }).toThrow(/Text must be created inside of a <Text> \/ <text> component/)
+    }).toThrow(/Text must be created inside of a <Text> component/)
 
-    // 4. Formatted multi-line <box> ignores whitespace-only nodes; <text> preserves inline spaces, <br>, and dynamic \n
+    // 4. Formatted multi-line <Box> ignores whitespace-only nodes; <Text> preserves inline spaces, <Br>, and dynamic \n
     class TextSemanticsComp extends Component {
       dynamicLine = "Dynamic A\nDynamic B"
       static {
         setComponentTemplate(
           precompileTemplate(
             `
-            <box flexDirection="column">
-              <text>
-                <b>Bold</b> and <i>Italic</i>
-              </text>
-              <text>
+            <Box @flexDirection="column">
+              <Text>
+                <B>Bold</B> and <I>Italic</I>
+              </Text>
+              <Text>
                 Line 1
-                <br />
+                <Br />
                 Line 2
-              </text>
-              <text>{{this.dynamicLine}}</text>
-            </box>
+              </Text>
+              <Text>{{this.dynamicLine}}</Text>
+            </Box>
             `,
-            { strictMode: true },
+            { strictMode: true, scope: () => ({ Box, Text, B, I, Br }) },
           ),
           this,
         )
@@ -573,7 +537,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     trackRenderer(setup.renderer)
     const doc = new OpenTUIDocument(setup.renderer)
     const rootEl = doc.wrapRootRenderable(setup.renderer.root)
-    const boxEl = doc.createElement("box")
+    const boxEl = doc.createElement(BOX_TAG)
     rootEl.appendChild(boxEl)
     const box = boxEl.renderable as BoxRenderable
 
@@ -621,9 +585,9 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
       }
       static {
         setComponentTemplate(
-          precompileTemplate(`<input id="my-input" {{on "custom-evt" this.handleCustom}} />`, {
+          precompileTemplate(`<Input @id="my-input" {{on "custom-evt" this.handleCustom}} />`, {
             strictMode: true,
-            scope: () => ({ on }),
+            scope: () => ({ Input, on }),
           }),
           this,
         )
@@ -637,7 +601,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(emittedPayload).toBe("hello-event")
 
     // Verify applyProps handles focused and ignores removed on* / on:* event props
-    const inputEl = doc.createElement("input")
+    const inputEl = doc.createElement(INPUT_TAG)
     rootEl.appendChild(inputEl)
     const inputRenderable = inputEl.renderable as InputRenderable
     let blockedCalls = 0
@@ -678,7 +642,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     inputEl.removeEventListener("input", onInput)
     inputEl.removeEventListener("submit", onSubmit)
 
-    const textareaEl = doc.createElement("textarea")
+    const textareaEl = doc.createElement(TEXTAREA_TAG)
     rootEl.appendChild(textareaEl)
     const textareaRenderable = textareaEl.renderable as TextareaRenderable
     const bridgedOrder: string[] = []
@@ -701,7 +665,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(inputRenderable.focused).toBe(false)
 
     // Separate _argsCache from _propCache: applyProps must not clobber ...attributes / setAttribute
-    const cardEl = doc.createElement("box")
+    const cardEl = doc.createElement(BOX_TAG)
     rootEl.appendChild(cardEl)
     cardEl.setAttribute("id", "card")
     cardEl.setAttribute("border", "true")
@@ -716,7 +680,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     expect(card.title).toBe("Updated")
 
     // TextNodeRenderable.attributes resets to 0 when removed
-    const spanEl = doc.createElement("span")
+    const spanEl = doc.createElement(SPAN_TAG)
     const spanNode = spanEl.renderable as TextNodeRenderable
     spanEl.applyProps({ attributes: 1 })
     expect(spanNode.attributes).toBe(1)
@@ -737,7 +701,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         ctx1 = getRenderContext(this)
       }
       static {
-        setComponentTemplate(precompileTemplate(`<text>Root A</text>`, { strictMode: true }), this)
+        setComponentTemplate(
+          precompileTemplate(`<Text>Root A</Text>`, { strictMode: true, scope: () => ({ Text }) }),
+          this,
+        )
       }
     }
 
@@ -747,7 +714,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         ctx2 = getRenderContext(this)
       }
       static {
-        setComponentTemplate(precompileTemplate(`<text>Root B</text>`, { strictMode: true }), this)
+        setComponentTemplate(
+          precompileTemplate(`<Text>Root B</Text>`, { strictMode: true, scope: () => ({ Text }) }),
+          this,
+        )
       }
     }
 
@@ -781,9 +751,9 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     const docA = new OpenTUIDocument(first.renderer)
     const docB = new OpenTUIDocument(second.renderer)
     const targetB = docB.wrapRootRenderable(second.renderer.root)
-    const freshBoxFromA = docA.createElement("box")
+    const freshBoxFromA = docA.createElement(BOX_TAG)
     freshBoxFromA.setAttribute("id", "rebound-box")
-    const freshTextFromA = docA.createElement("text")
+    const freshTextFromA = docA.createElement(TEXT_TAG)
     const freshTextNodeFromA = docA.createTextNode("Portal-like")
     targetB.appendChild(freshBoxFromA)
     freshBoxFromA.appendChild(freshTextFromA)
@@ -834,14 +804,14 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         setComponentTemplate(
           precompileTemplate(
             `
-            <box flexDirection="column" border>
-              <text>Destroy Test</text>
+            <Box @flexDirection="column" @border={{true}}>
+              <Text>Destroy Test</Text>
               {{#each this.state.lines as |line|}}
-                <text>{{line}}</text>
+                <Text>{{line}}</Text>
               {{/each}}
-            </box>
+            </Box>
             `,
-            { strictMode: true },
+            { strictMode: true, scope: () => ({ Box, Text }) },
           ),
           this,
         )
@@ -883,7 +853,10 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
         setupReentrant.renderer.destroy()
       }
       static {
-        setComponentTemplate(precompileTemplate(`<text>Re-entrant</text>`, { strictMode: true }), this)
+        setComponentTemplate(
+          precompileTemplate(`<Text>Re-entrant</Text>`, { strictMode: true, scope: () => ({ Text }) }),
+          this,
+        )
       }
     }
     await render(ReentrantDestroyApp, setupReentrant.renderer)
@@ -895,7 +868,7 @@ describe("Milestone 2: @opentui/ember DOM facade, catalogue, props, and runtime"
     trackRenderer(setupImg.renderer)
     const doc = new OpenTUIDocument(setupImg.renderer)
     const rootEl = doc.wrapRootRenderable(setupImg.renderer.root)
-    const imgEl = doc.createElement("image")
+    const imgEl = doc.createElement(IMAGE_TAG)
     const imgRenderable = imgEl.renderable as ImageRenderable
     imgEl.setProp("source", undefined)
     rootEl.appendChild(imgEl)
