@@ -11,6 +11,7 @@ import type {
   MarkdownRenderable,
   ScrollBoxRenderable,
   SelectRenderable,
+  SliderRenderable,
   TabSelectRenderable,
   TextareaRenderable,
   TextRenderable,
@@ -44,6 +45,7 @@ import type {
   RenderableConstructor,
   ScrollBoxProps,
   SelectProps,
+  SliderProps,
   SpanProps,
   TabSelectProps,
   TextareaProps,
@@ -76,6 +78,7 @@ export type DiffSignature = RenderableComponentSignature<DiffProps, DiffRenderab
 export type MarkdownSignature = RenderableComponentSignature<MarkdownProps, MarkdownRenderable, {}>
 export type InputSignature = RenderableComponentSignature<InputProps, InputRenderable, {}>
 export type SelectSignature = RenderableComponentSignature<SelectProps, SelectRenderable, {}>
+export type SliderSignature = RenderableComponentSignature<SliderProps, SliderRenderable, {}>
 export type TextareaSignature = RenderableComponentSignature<TextareaProps, TextareaRenderable, {}>
 export type ScrollBoxSignature = RenderableComponentSignature<ScrollBoxProps, ScrollBoxRenderable, { default: [] }>
 export type AsciiFontSignature = RenderableComponentSignature<AsciiFontProps, ASCIIFontRenderable, {}>

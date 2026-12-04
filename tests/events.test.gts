@@ -22,6 +22,7 @@ import {
   I,
   Input,
   Select,
+  Slider,
   TabSelect,
   Text,
   Textarea,
@@ -201,6 +202,45 @@ describe("Ember Renderer - Events, Input, Focus, Paste, and Modifiers", () => {
     expect(onSelectSpy.calls[0]?.[0]).toBe(2)
     expect(state.activeTab).toBe(2)
     expect(testSetup.captureCharFrame()).toContain("Active tab: 2")
+  })
+
+  it("creates a Slider with its @orientation and handles change events", async () => {
+    class SliderState {
+      @tracked value = 0
+    }
+    const state = new SliderState()
+
+    class App extends Component {
+      state = state
+      handleChange = ({ value }: { value: number }) => {
+        this.state.value = value
+      }
+
+      <template>
+        <Box @flexDirection="row">
+          <Slider
+            @orientation="vertical"
+            @width={{1}}
+            @height={{10}}
+            @min={{0}}
+            @max={{100}}
+            @value={{this.state.value}}
+            {{on "change" this.handleChange}}
+          />
+          <Text>Value: {{this.state.value}}</Text>
+        </Box>
+      </template>
+    }
+
+    testSetup = await testRender(App, { width: 20, height: 10 })
+    await testSetup.renderOnce()
+    // Clicking near the bottom of the track only reaches the top of the range when the slider is vertical
+    await testSetup.mockMouse.click(0, 9)
+    await testSetup.settled()
+    await testSetup.renderOnce()
+
+    expect(state.value).toBeGreaterThan(80)
+    expect(testSetup.captureCharFrame()).toContain(`Value: ${state.value}`)
   })
 
   it("manages controlled @focused switching between Inputs", async () => {

@@ -21,6 +21,8 @@ import type {
   ScrollBoxRenderable,
   SelectRenderable,
   SelectRenderableOptions,
+  SliderOptions,
+  SliderRenderable,
   TabSelectRenderable,
   TabSelectRenderableOptions,
   TextareaOptions,
@@ -208,6 +210,8 @@ export type DiffProps = ComponentProps<DiffRenderableOptions, DiffRenderable>
 export type SelectProps = ComponentProps<SelectRenderableOptions, SelectRenderable> & {
   focused?: boolean
 }
+
+export type SliderProps = ComponentProps<SliderOptions, SliderRenderable>
 
 export type ScrollBoxProps = ComponentProps<ScrollBoxOptions, ScrollBoxRenderable> & {
   focused?: boolean

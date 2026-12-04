@@ -5,6 +5,7 @@ import { getNextId } from "../utils/id-counter.js"
 interface RegisteredRenderable {
   Ctor: RenderableConstructor
   idPrefix: string
+  constructorOptions: Record<string, unknown> | undefined
 }
 
 // Glimmer only creates elements through `document.createElement(tagName)`, so each renderable
@@ -22,11 +23,18 @@ function idPrefixFor(Ctor: RenderableConstructor): string {
   return kebab.length > 0 ? kebab : "renderable"
 }
 
-/** Returns the internal element tag name for a renderable constructor, registering it on first use. */
-export function registerRenderable(Ctor: RenderableConstructor): string {
-  const existing = tagNameByConstructor.get(Ctor)
-  if (existing) {
-    return existing
+/**
+ * Returns the internal element tag name for a renderable constructor, registering it on first use.
+ *
+ * `constructorOptions` are passed to the constructor along with the id, for options it needs before
+ * the component's args are applied. A registration with them gets its own tag name.
+ */
+export function registerRenderable(Ctor: RenderableConstructor, constructorOptions?: Record<string, unknown>): string {
+  if (!constructorOptions) {
+    const existing = tagNameByConstructor.get(Ctor)
+    if (existing) {
+      return existing
+    }
   }
 
   const idPrefix = idPrefixFor(Ctor)
@@ -35,8 +43,14 @@ export function registerRenderable(Ctor: RenderableConstructor): string {
     tagName = `opentui-${idPrefix}-${suffix}`
   }
 
-  tagNameByConstructor.set(Ctor, tagName)
-  registeredByTagName.set(tagName, { Ctor, idPrefix })
+  if (!constructorOptions) {
+    tagNameByConstructor.set(Ctor, tagName)
+  }
+  registeredByTagName.set(tagName, {
+    Ctor,
+    idPrefix,
+    constructorOptions: constructorOptions ? { ...constructorOptions } : undefined,
+  })
   return tagName
 }
 
@@ -51,5 +65,5 @@ export function createRegisteredRenderable(
     return undefined
   }
   const id = idOverride && idOverride.length > 0 ? idOverride : getNextId(registered.idPrefix)
-  return new registered.Ctor(renderContext, { id })
+  return new registered.Ctor(renderContext, { ...registered.constructorOptions, id })
 }

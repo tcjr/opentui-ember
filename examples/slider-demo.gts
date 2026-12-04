@@ -1,52 +1,33 @@
 import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
-import type Owner from "@ember/owner"
-import {
-  createCliRenderer,
-  type KeyEvent,
-  type RenderContext,
-  SliderRenderable,
-  type SliderOptions,
-} from "@opentui/core"
+import { createCliRenderer, type KeyEvent } from "@opentui/core"
 import {
   AnimationTick,
   B,
   Box,
   Br,
-  createRenderableComponent,
   createRoot,
   on,
   onKey,
+  Slider,
   Span,
   Text,
-  useRenderer,
   type BoxProps,
 } from "@opentui/ember"
 import DemoKeys from "./lib/demo-keys.gts"
-
-// Ember creates a renderable with only an `id` and applies the args afterwards, but
-// SliderRenderable requires `orientation` at construction. Default it here; the
-// `@orientation` arg then sets the real value.
-class DemoSliderRenderable extends SliderRenderable {
-  constructor(ctx: RenderContext, options: Partial<SliderOptions>) {
-    super(ctx, { orientation: "horizontal", ...options })
-  }
-}
-
-const Slider = createRenderableComponent(DemoSliderRenderable)
 
 const MUTED = "#565f89"
 
 /** One slider's configuration plus its live, tracked value. */
 class SliderModel {
   @tracked value: number
-  renderable: SliderRenderable | null = null
 
   constructor(
     readonly key: number,
     readonly label: string,
     readonly description: string,
     readonly color: string,
+    readonly logChanges: boolean,
     readonly options: {
       orientation: "horizontal" | "vertical"
       width?: BoxProps["width"]
@@ -70,18 +51,17 @@ class SliderModel {
     this.value = this.options.initial
   }
 
-  setRenderable = (renderable: SliderRenderable): void => {
-    this.renderable = renderable
-  }
-
   // `on "change"` passes `{ value }`; dragging the slider writes back into tracked state.
   handleChange = ({ value }: { value: number }): void => {
     this.value = value
+    if (this.logChanges) {
+      console.log(`handleChange setting value of slider "${this.label}" (id:${this.key}) to ${this.value}`);
+    }
   }
 }
 
 export class App extends Component {
-  readonly h1 = new SliderModel(1, "H1", "- 1h×100w (0-50)", "#e0af68", {
+  readonly h1 = new SliderModel(1, "H1", "- 1h×100w (0-50)", "#e0af68", true, {
     orientation: "horizontal",
     width: "100%",
     height: 1,
@@ -90,7 +70,7 @@ export class App extends Component {
     viewPortSize: 1,
     initial: 25,
   })
-  readonly h2 = new SliderModel(2, "H2", "- 5h×100w (0-200)", "#bb9af7", {
+  readonly h2 = new SliderModel(2, "H2", "- 5h×100w (0-200)", "#bb9af7", true, {
     orientation: "horizontal",
     width: "100%",
     height: 5,
@@ -99,7 +79,7 @@ export class App extends Component {
     viewPortSize: 50,
     initial: 100,
   })
-  readonly h3 = new SliderModel(3, "H3", "- 1h×80w (animated, sub-cell rendering)", "#FF6B6B", {
+  readonly h3 = new SliderModel(3, "H3", "- 1h×80w (animated, sub-cell rendering)", "#FF6B6B", false, {
     orientation: "horizontal",
     height: 1,
     min: 0,
@@ -108,7 +88,7 @@ export class App extends Component {
     initial: 25,
     decimals: 2,
   })
-  readonly v1 = new SliderModel(4, "V1", "1w", "#f7768e", {
+  readonly v1 = new SliderModel(4, "V1", "1w", "#f7768e", true, {
     orientation: "vertical",
     width: 1,
     height: "100%",
@@ -118,7 +98,7 @@ export class App extends Component {
     initial: 0,
     containerWidth: 8,
   })
-  readonly v2 = new SliderModel(5, "V2", "3w", "#ff9e64", {
+  readonly v2 = new SliderModel(5, "V2", "3w", "#ff9e64", true, {
     orientation: "vertical",
     width: 3,
     height: "100%",
@@ -128,7 +108,7 @@ export class App extends Component {
     initial: 0,
     containerWidth: 10,
   })
-  readonly v3 = new SliderModel(6, "V3", "5w", "#73daca", {
+  readonly v3 = new SliderModel(6, "V3", "5w", "#73daca", true, {
     orientation: "vertical",
     width: 5,
     height: "100%",
@@ -138,7 +118,7 @@ export class App extends Component {
     initial: 50,
     containerWidth: 12,
   })
-  readonly vA = new SliderModel(7, "VA", "2w", "#FF6B6B", {
+  readonly vA = new SliderModel(7, "VA", "2w", "#FF6B6B", false, {
     orientation: "vertical",
     width: 2,
     height: 10,
@@ -156,23 +136,10 @@ export class App extends Component {
 
   #animationTime = 0
 
-  handleKey = (key: KeyEvent): void => {
-    if (key.name === "r") {
-      for (const slider of this.allSliders) slider.reset()
-      return
-    }
-    const index = Number(key.name)
-    if (Number.isInteger(index) && index >= 1 && index <= this.allSliders.length) {
-      this.focusSlider(this.allSliders[index - 1]!)
-    }
-  }
-
-  focusSlider = (target: SliderModel): void => {
+  resetAllSliders = () => {
     for (const slider of this.allSliders) {
-      slider.renderable?.blur()
+      slider.reset()
     }
-    target.renderable?.focus()
-    console.log(`Slider ${target.key} (${target.label}) focused. Current value: ${target.formattedValue} (${target.value})`);
   }
 
   animate = (deltaTime: number): void => {
@@ -200,7 +167,7 @@ export class App extends Component {
       @maxWidth="100%"
       @flexDirection="column"
       @backgroundColor="#1a1b26"
-      {{onKey this.handleKey}}
+      {{onKey "r" this.resetAllSliders}}
     >
       <Box
         @id="sliders-container"
@@ -230,7 +197,6 @@ export class App extends Component {
               @value={{slider.value}}
               @backgroundColor="#414868"
               @foregroundColor={{slider.color}}
-              @ref={{slider.setRenderable}}
               {{on "change" slider.handleChange}}
             />
           </Box>
@@ -267,7 +233,6 @@ export class App extends Component {
                   @value={{slider.value}}
                   @backgroundColor="#414868"
                   @foregroundColor={{slider.color}}
-                  @ref={{slider.setRenderable}}
                   {{on "change" slider.handleChange}}
                 />
               </Box>
@@ -281,7 +246,7 @@ export class App extends Component {
       </Box>
 
       <Box @id="instructions" @width="100%" @flexDirection="column" @backgroundColor="#2a2b3a" @paddingLeft={{1}}>
-        <Text><B @fg="#7aa2f7">Slider Demo</B> <Span @fg={{MUTED}}>-</Span> <B @fg="#FFFF00">Mouse</B> <Span @fg="#c0caf5">Click & drag on sliders</Span> <Span @fg={{MUTED}}>|</Span> <B @fg="#FFAA00">R</B> <Span @fg="#c0caf5">Reset all</Span> <Span @fg={{MUTED}}>|</Span> <B @fg="#00FF00">1-7</B> <Span @fg="#c0caf5">Focus sliders</Span></Text>
+        <Text><B @fg="#7aa2f7">Slider Demo</B> <Span @fg={{MUTED}}>-</Span> <B @fg="#FFFF00">Mouse</B> <Span @fg="#c0caf5">Click & drag on sliders</Span> <Span @fg={{MUTED}}>|</Span> <B @fg="#FFAA00">R</B> <Span @fg="#c0caf5">Reset all</Span></Text>
         <Text><B @fg="#7aa2f7">Features:</B> <Span @fg="#c0caf5">Different ranges, step sizes, orientations & dimensions (1-5 height/width)</Span></Text>
       </Box>
     </Box>

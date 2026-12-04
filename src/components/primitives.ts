@@ -14,6 +14,7 @@ import type {
   MarkdownSignature,
   ScrollBoxSignature,
   SelectSignature,
+  SliderSignature,
   SpanSignature,
   TabSelectSignature,
   TextareaSignature,
@@ -32,6 +33,7 @@ import {
   MarkdownRenderable,
   ScrollBoxRenderable,
   SelectRenderable,
+  SliderRenderable,
   TabSelectRenderable,
   TextareaRenderable,
   TextRenderable,
@@ -55,6 +57,11 @@ export const Diff = createRenderableComponent(DiffRenderable) as unknown as Comp
 export const Markdown = createRenderableComponent(MarkdownRenderable) as unknown as ComponentLike<MarkdownSignature>
 export const Input = createRenderableComponent(InputRenderable) as unknown as ComponentLike<InputSignature>
 export const Select = createRenderableComponent(SelectRenderable) as unknown as ComponentLike<SelectSignature>
+// SliderRenderable requires `orientation` at construction, before `@orientation` is applied.
+// "horizontal" is only a placeholder: the `@orientation` arg, which the signature requires, replaces it.
+export const Slider = createRenderableComponent(SliderRenderable, {
+  constructorOptions: { orientation: "horizontal" },
+}) as unknown as ComponentLike<SliderSignature>
 export const Textarea = createRenderableComponent(TextareaRenderable) as unknown as ComponentLike<TextareaSignature>
 export const ScrollBox = createRenderableComponent(ScrollBoxRenderable) as unknown as ComponentLike<ScrollBoxSignature>
 export const AsciiFont = createRenderableComponent(ASCIIFontRenderable) as unknown as ComponentLike<AsciiFontSignature>

@@ -1,6 +1,6 @@
 export { AnimationTick, type AnimationTickProps, type AnimationTickSignature } from "./animation-tick.gts"
 export { applyProps, type ApplyPropsModifier } from "./apply-props.js"
-export { createRenderableComponent } from "./create-renderable-component.js"
+export { createRenderableComponent, type CreateRenderableComponentOptions } from "./create-renderable-component.js"
 export { Portal } from "./portal.js"
 export {
   A,
@@ -18,6 +18,7 @@ export {
   Markdown,
   ScrollBox,
   Select,
+  Slider,
   Span,
   Strong,
   TabSelect,
