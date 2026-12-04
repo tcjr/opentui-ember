@@ -1,5 +1,5 @@
 import { registerDestructor } from "@ember/destroyable"
-import { getTimelineEngine, Timeline, type TimelineOptions } from "@opentui/core"
+import { createTimeline, getTimelineEngine, type Timeline, type TimelineOptions } from "@opentui/core"
 import { getRenderer } from "./owner.js"
 
 /**
@@ -26,11 +26,7 @@ export class TimelineService {
       throw new Error("No renderer found")
     }
 
-    const timeline = new Timeline(options)
-    if (options.autoplay !== false) {
-      timeline.play()
-    }
-    getTimelineEngine(renderer).register(timeline)
+    const timeline = createTimeline(options, renderer)
     this.timelines.add(timeline)
     return timeline
   }
