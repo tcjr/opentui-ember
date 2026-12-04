@@ -3,7 +3,8 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import { createTimeline, type Timeline } from "@opentui/core"
 import { createTestRenderer, ManualClock } from "@opentui/core/testing"
-import { Text, createRoot, onAnimationTick, testRender, useTimeline } from "../index.js"
+import { hash } from "@ember/helper"
+import { Text, Tween, createRoot, onAnimationTick, settled, testRender, useTimeline } from "../index.js"
 
 test("createTimeline without a renderer animates after testRender()", async () => {
   const clock = new ManualClock()
@@ -200,6 +201,50 @@ test("onAnimationTick guards destroyed targets and preserves active subscription
     expect(clock.pendingTimerCount).toBe(0)
   } finally {
     if (!setup.renderer.isDestroyed) setup.renderer.destroy()
+    await setup.renderer.closed
+  }
+})
+
+test("Tween yields values from the renderer's timeline and releases it when torn down", async () => {
+  const clock = new ManualClock()
+  let timeline: Timeline | undefined
+  const capture = (t: Timeline) => {
+    timeline = t
+  }
+
+  class State {
+    @tracked shown = true
+  }
+  const state = new State()
+
+  class App extends Component {
+    <template>
+      {{#if state.shown}}
+        <Tween @from={{hash x=0}} @to={{hash x=100}} @duration={{100}} as |values t|>
+          {{capture t}}
+          <Text>x={{values.x}}</Text>
+        </Tween>
+      {{/if}}
+    </template>
+  }
+
+  const setup = await testRender(App, { width: 10, height: 1, clock })
+  try {
+    setup.renderer.pause()
+    clock.advance(25)
+    await setup.renderOnce()
+    await settled()
+    await setup.renderOnce()
+    expect(setup.captureCharFrame()).toContain("x=25")
+
+    state.shown = false
+    await settled()
+    expect(timeline!.isPlaying).toBe(false)
+    clock.advance(25)
+    await setup.renderOnce()
+    expect(timeline!.currentTime).toBe(25)
+  } finally {
+    setup.renderer.destroy()
     await setup.renderer.closed
   }
 })

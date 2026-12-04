@@ -8,6 +8,7 @@ export {
   render,
   RendererService,
   settled,
+  TimelineService,
   type EmberComponent,
   type EmberRoot,
   type RenderOptions,
@@ -51,10 +52,14 @@ export {
   Text,
   Textarea,
   TimeToFirstDraw,
+  Tween,
   U,
   Video,
   type ApplyPropsModifier,
   type TimeToFirstDrawProps,
+  type TweenProps,
+  type TweenSignature,
+  type TweenValues,
 } from "./src/components/index.js"
 
 // Hooks & template modifiers

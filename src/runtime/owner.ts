@@ -11,6 +11,7 @@ import {
 } from "@ember/owner"
 import type { CliRenderer, RenderContext } from "@opentui/core"
 import type { OpenTUIDocument } from "../dom/document.js"
+import { TimelineService } from "./timeline-service.js"
 
 interface RegistrationEntry {
   factory: unknown
@@ -55,6 +56,7 @@ export class OpenTUIOwner implements Owner {
       instantiate: false,
       singleton: true,
     })
+    this.register("service:opentui-timeline" as FullName, TimelineService)
 
     registerDestructor(this, () => {
       this.isDestroying = true

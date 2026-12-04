@@ -26,3 +26,4 @@ export {
   Video,
 } from "./primitives.js"
 export { TimeToFirstDraw, type TimeToFirstDrawProps } from "./time-to-first-draw.js"
+export { Tween, type TweenProps, type TweenSignature, type TweenValues } from "./tween.gts"
