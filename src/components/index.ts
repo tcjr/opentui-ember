@@ -1,3 +1,4 @@
+export { AnimationTick, type AnimationTickProps, type AnimationTickSignature } from "./animation-tick.gts"
 export { applyProps, type ApplyPropsModifier } from "./apply-props.js"
 export { createRenderableComponent } from "./create-renderable-component.js"
 export { Portal } from "./portal.js"

@@ -4,7 +4,7 @@ import { tracked } from "@glimmer/tracking"
 import { createTimeline, type Timeline } from "@opentui/core"
 import { createTestRenderer, ManualClock } from "@opentui/core/testing"
 import { hash } from "@ember/helper"
-import { Text, Tween, createRoot, onAnimationTick, settled, testRender, useTimeline } from "../index.js"
+import { AnimationTick, Text, Tween, createRoot, onAnimationTick, settled, testRender, useTimeline } from "../index.js"
 
 test("createTimeline without a renderer animates after testRender()", async () => {
   const clock = new ManualClock()
@@ -243,6 +243,70 @@ test("Tween yields values from the renderer's timeline and releases it when torn
     clock.advance(25)
     await setup.renderOnce()
     expect(timeline!.currentTime).toBe(25)
+  } finally {
+    setup.renderer.destroy()
+    await setup.renderer.closed
+  }
+})
+
+test("AnimationTick follows @fps and @onTick, and unsubscribes when removed", async () => {
+  const clock = new ManualClock()
+
+  class State {
+    @tracked shown = true
+    @tracked fps: number | undefined = 20
+    @tracked step = 1
+    @tracked count = 0
+    add = (_deltaTime: number, ticks: number) => {
+      this.count += ticks * this.step
+    }
+    addTen = (_deltaTime: number, ticks: number) => {
+      this.count += ticks * 10
+    }
+    @tracked onTick = this.add
+  }
+  const state = new State()
+
+  class App extends Component {
+    <template>
+      {{#if state.shown}}
+        <AnimationTick @fps={{state.fps}} @onTick={{state.onTick}} />
+      {{/if}}
+      <Text>{{state.count}}</Text>
+    </template>
+  }
+
+  const setup = await testRender(App, { width: 6, height: 1, clock, targetFps: 60, maxFps: 60 })
+  try {
+    const runWindow = async () => {
+      const before = state.count
+      for (let i = 0; i < 4000; i++) {
+        if (i % 4 === 0) clock.advance(1)
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+      await setup.settled()
+      return state.count - before
+    }
+
+    const playing = await runWindow()
+    state.fps = undefined
+    await settled()
+    const paused = await runWindow()
+    state.fps = 20
+    state.onTick = state.addTen
+    await settled()
+    const swapped = await runWindow()
+    state.shown = false
+    await settled()
+    const removed = await runWindow()
+
+    expect({ playing, paused, swapped, removed, timers: clock.pendingTimerCount }).toEqual({
+      playing: 20,
+      paused: 0,
+      swapped: 200,
+      removed: 0,
+      timers: 0,
+    })
   } finally {
     setup.renderer.destroy()
     await setup.renderer.closed

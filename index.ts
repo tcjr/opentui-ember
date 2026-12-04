@@ -29,6 +29,7 @@ export {
 // Components & internal modifiers
 export {
   A,
+  AnimationTick,
   applyProps,
   AsciiFont,
   B,
@@ -55,6 +56,8 @@ export {
   Tween,
   U,
   Video,
+  type AnimationTickProps,
+  type AnimationTickSignature,
   type ApplyPropsModifier,
   type TimeToFirstDrawProps,
   type TweenProps,

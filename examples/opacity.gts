@@ -2,7 +2,7 @@ import Component from "@glimmer/component"
 import { tracked } from "@glimmer/tracking"
 import type Owner from "@ember/owner"
 import { createCliRenderer } from "@opentui/core"
-import { Box, createRoot, onAnimationTick, Text, useKeyboard, type AnimationTickHandle } from "@opentui/ember"
+import { AnimationTick, Box, createRoot, Text, useKeyboard } from "@opentui/ember"
 
 const BOX_COLORS = ["#e94560", "#0f3460", "#533483", "#16a085"] as const
 const PHASE_OFFSETS = [0, 0.5, 1.0, 1.5] as const
@@ -22,20 +22,13 @@ export class App extends Component {
   @tracked opacities: [number, number, number, number] = [1.0, 0.8, 0.5, 0.3]
 
   private phase = 0
-  private animationTick: AnimationTickHandle
 
   constructor(owner: Owner, args: Record<string, never>) {
     super(owner, args)
 
-    this.animationTick = onAnimationTick(this, undefined, (_deltaTime, tickCount) => {
-      this.phase += 0.05 * tickCount
-      this.applyPhaseOpacities()
-    })
-
     useKeyboard(this, (key) => {
       if (key.name === "a" && !key.ctrl && !key.meta) {
         this.animating = !this.animating
-        this.animationTick.setFps(this.animating ? 20 : undefined)
         if (this.animating) {
           this.applyPhaseOpacities()
         }
@@ -43,6 +36,11 @@ export class App extends Component {
         this.toggleBoxOpacity(Number(key.name) - 1)
       }
     })
+  }
+
+  advancePhase = (_deltaTime: number, tickCount: number): void => {
+    this.phase += 0.05 * tickCount
+    this.applyPhaseOpacities()
   }
 
   get animationLabel(): string {
@@ -80,6 +78,8 @@ export class App extends Component {
   }
 
   <template>
+    <AnimationTick @fps={{if this.animating 20}} @onTick={{this.advancePhase}} />
+
     <Box @flexDirection="column" @width="100%" @height="100%">
       {{! Header }}
       <Box
