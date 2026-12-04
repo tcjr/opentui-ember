@@ -1,6 +1,6 @@
-import { get, hash } from "@ember/helper"
-import { createCliRenderer, TextAttributes } from "@opentui/core"
-import { Box, createRoot, Text, Tween } from "@opentui/ember"
+import { get } from "@ember/helper"
+import { createCliRenderer, TextAttributes, type Timeline } from "@opentui/core"
+import { Box, createRoot, on, Text, Tween } from "@opentui/ember"
 
 const STATS = [
   { name: "CPU", key: "cpu", color: "#6a5acd" },
@@ -12,23 +12,41 @@ const STATS = [
 const percentLabel = (value: number) => `${Math.round(value)}%`
 const percentWidth = (value: number) => `${value}%` as const
 
-export const App = <template>
-  <Box
-    @title="System Monitor"
-    @margin={{1}}
-    @padding={{1}}
-    @border={{true}}
-    @marginLeft={{2}}
-    @marginRight={{2}}
-    @borderStyle="single"
-    @borderColor="#4a4a4a"
+const pause = (timeline: Timeline) => () => {
+  timeline.pause()
+}
+
+const resume = (timeline: Timeline) => () => {
+  // `play()` on a finished timeline restarts it, so only resume one that is still running.
+  if (!timeline.isComplete) {
+    timeline.play()
+  }
+}
+
+/**
+ * This demo demonstrates the <Tween> component and the relationship with
+ * OpenTui's Timeline. In additional to the values, Tween yields OpenTui's
+ * Timeline instance so it can be paused/resumed.
+ */
+export const AnimationDemo = <template>
+  <Tween
+    @from={{hash cpu=0 memory=0 network=0 disk=0}}
+    @to={{hash cpu=85 memory=70 network=95 disk=60}}
+    @duration={{3000}}
+    @ease="linear"
+    as |stats timeline|
   >
-    <Tween
-      @from={{hash cpu=0 memory=0 network=0 disk=0}}
-      @to={{hash cpu=85 memory=70 network=95 disk=60}}
-      @duration={{3000}}
-      @ease="linear"
-      as |stats|
+    <Box
+      @title="System Monitor"
+      @margin={{1}}
+      @padding={{1}}
+      @border={{true}}
+      @marginLeft={{2}}
+      @marginRight={{2}}
+      @borderStyle="single"
+      @borderColor="#4a4a4a"
+      {{on "mouseover" (pause timeline)}}
+      {{on "mouseout" (resume timeline)}}
     >
       {{#each STATS key="key" as |stat|}}
         <Box>
@@ -41,11 +59,11 @@ export const App = <template>
           </Box>
         </Box>
       {{/each}}
-    </Tween>
-  </Box>
+    </Box>
+  </Tween>
 </template>
 
 if (import.meta.main) {
   const renderer = await createCliRenderer()
-  createRoot(renderer).render(App)
+  createRoot(renderer).render(AnimationDemo)
 }
