@@ -1,4 +1,4 @@
-import type { ComponentLike } from "@glint/template";
+import type { ComponentLike } from "@glint/template"
 import type {
   AsciiFontSignature,
   BoldSignature,
@@ -19,8 +19,8 @@ import type {
   TextareaSignature,
   TextSignature,
   UnderlineSignature,
-} from "../types/components.js";
-import type { VideoSignature } from "../types/components.js";
+} from "../types/components.js"
+import type { VideoSignature } from "../types/components.js"
 import {
   ASCIIFontRenderable,
   BoxRenderable,
@@ -36,7 +36,7 @@ import {
   TextareaRenderable,
   TextRenderable,
   VideoRenderable,
-} from "@opentui/core";
+} from "@opentui/core"
 import {
   BoldSpanRenderable,
   ItalicSpanRenderable,
@@ -44,33 +44,33 @@ import {
   LinkRenderable,
   SpanRenderable,
   UnderlineSpanRenderable,
-} from "../renderables/text.js";
-import { createRenderableComponent } from "./create-renderable-component.js";
+} from "../renderables/text.js"
+import { createRenderableComponent } from "./create-renderable-component.js"
 
 // core layout & widget renderables
-export const Box = createRenderableComponent(BoxRenderable) as unknown as ComponentLike<BoxSignature>;
-export const Text = createRenderableComponent(TextRenderable) as unknown as ComponentLike<TextSignature>;
-export const Code = createRenderableComponent(CodeRenderable) as unknown as ComponentLike<CodeSignature>;
-export const Diff = createRenderableComponent(DiffRenderable) as unknown as ComponentLike<DiffSignature>;
-export const Markdown = createRenderableComponent(MarkdownRenderable) as unknown as ComponentLike<MarkdownSignature>;
-export const Input = createRenderableComponent(InputRenderable) as unknown as ComponentLike<InputSignature>;
-export const Select = createRenderableComponent(SelectRenderable) as unknown as ComponentLike<SelectSignature>;
-export const Textarea = createRenderableComponent(TextareaRenderable) as unknown as ComponentLike<TextareaSignature>;
-export const ScrollBox = createRenderableComponent(ScrollBoxRenderable) as unknown as ComponentLike<ScrollBoxSignature>;
-export const AsciiFont = createRenderableComponent(ASCIIFontRenderable) as unknown as ComponentLike<AsciiFontSignature>;
-export const TabSelect = createRenderableComponent(TabSelectRenderable) as unknown as ComponentLike<TabSelectSignature>;
+export const Box = createRenderableComponent(BoxRenderable) as unknown as ComponentLike<BoxSignature>
+export const Text = createRenderableComponent(TextRenderable) as unknown as ComponentLike<TextSignature>
+export const Code = createRenderableComponent(CodeRenderable) as unknown as ComponentLike<CodeSignature>
+export const Diff = createRenderableComponent(DiffRenderable) as unknown as ComponentLike<DiffSignature>
+export const Markdown = createRenderableComponent(MarkdownRenderable) as unknown as ComponentLike<MarkdownSignature>
+export const Input = createRenderableComponent(InputRenderable) as unknown as ComponentLike<InputSignature>
+export const Select = createRenderableComponent(SelectRenderable) as unknown as ComponentLike<SelectSignature>
+export const Textarea = createRenderableComponent(TextareaRenderable) as unknown as ComponentLike<TextareaSignature>
+export const ScrollBox = createRenderableComponent(ScrollBoxRenderable) as unknown as ComponentLike<ScrollBoxSignature>
+export const AsciiFont = createRenderableComponent(ASCIIFontRenderable) as unknown as ComponentLike<AsciiFontSignature>
+export const TabSelect = createRenderableComponent(TabSelectRenderable) as unknown as ComponentLike<TabSelectSignature>
 export const LineNumber = createRenderableComponent(
   LineNumberRenderable,
-) as unknown as ComponentLike<LineNumberSignature>;
-export const Image = createRenderableComponent(ImageRenderable) as unknown as ComponentLike<ImageSignature>;
-export const Video = createRenderableComponent(VideoRenderable) as unknown as ComponentLike<VideoSignature>;
+) as unknown as ComponentLike<LineNumberSignature>
+export const Image = createRenderableComponent(ImageRenderable) as unknown as ComponentLike<ImageSignature>
+export const Video = createRenderableComponent(VideoRenderable) as unknown as ComponentLike<VideoSignature>
 
 // text modifier components
-export const Span = createRenderableComponent(SpanRenderable) as unknown as ComponentLike<SpanSignature>;
-export const Br = createRenderableComponent(LineBreakRenderable) as unknown as ComponentLike<BrSignature>;
-export const B = createRenderableComponent(BoldSpanRenderable) as unknown as ComponentLike<BoldSignature>;
-export const Strong = createRenderableComponent(BoldSpanRenderable) as unknown as ComponentLike<BoldSignature>;
-export const I = createRenderableComponent(ItalicSpanRenderable) as unknown as ComponentLike<ItalicSignature>;
-export const Em = createRenderableComponent(ItalicSpanRenderable) as unknown as ComponentLike<ItalicSignature>;
-export const U = createRenderableComponent(UnderlineSpanRenderable) as unknown as ComponentLike<UnderlineSignature>;
-export const A = createRenderableComponent(LinkRenderable) as unknown as ComponentLike<LinkSignature>;
+export const Span = createRenderableComponent(SpanRenderable) as unknown as ComponentLike<SpanSignature>
+export const Br = createRenderableComponent(LineBreakRenderable) as unknown as ComponentLike<BrSignature>
+export const B = createRenderableComponent(BoldSpanRenderable) as unknown as ComponentLike<BoldSignature>
+export const Strong = createRenderableComponent(BoldSpanRenderable) as unknown as ComponentLike<BoldSignature>
+export const I = createRenderableComponent(ItalicSpanRenderable) as unknown as ComponentLike<ItalicSignature>
+export const Em = createRenderableComponent(ItalicSpanRenderable) as unknown as ComponentLike<ItalicSignature>
+export const U = createRenderableComponent(UnderlineSpanRenderable) as unknown as ComponentLike<UnderlineSignature>
+export const A = createRenderableComponent(LinkRenderable) as unknown as ComponentLike<LinkSignature>

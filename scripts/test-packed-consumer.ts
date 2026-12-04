@@ -223,6 +223,7 @@ import {
   Box,
   Portal,
   Text,
+  Tween,
   ref,
   testRender,
   useKeyboard,
@@ -253,6 +254,11 @@ export class ConsumerApp extends Component {
       <Box @flexDirection="row" {{ref this.captureBox}}><Text>Row</Text></Box>
       {{! @glint-expect-error: <Box> renders a BoxRenderable, not a TextRenderable }}
       <Box {{ref this.captureText}} />
+      <Tween @from={{hash x=0}} @to={{hash x=1}} @duration={{10}} as |values|>
+        <Text>{{values.x}}</Text>
+      </Tween>
+      {{! @glint-expect-error: @duration is a number of milliseconds }}
+      <Tween @from={{hash x=0}} @to={{hash x=1}} @duration="slow" />
     </Box>
   </template>
 }

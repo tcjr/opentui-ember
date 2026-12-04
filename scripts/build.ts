@@ -1,5 +1,5 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process"
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import process from "node:process"
 import { fileURLToPath } from "node:url"
@@ -130,6 +130,19 @@ const writeBunOnlyStub = (
   )
 }
 
+// ember-tsc emits `foo.d.ts` for `foo.gts` but keeps `./foo.gts` import specifiers, which resolve to nothing in dist.
+const templateModuleSpecifier = /(\bfrom\s*|\bimport\s*\(\s*)(["'])(\.{1,2}\/[^"']*)\.g[jt]s\2/g
+
+const rewriteTemplateModuleSpecifiers = (dir: string): void => {
+  for (const entry of readdirSync(dir, { recursive: true, encoding: "utf8" })) {
+    if (!entry.endsWith(".d.ts")) continue
+    const file = join(dir, entry)
+    const text = readFileSync(file, "utf8")
+    const rewritten = text.replace(templateModuleSpecifier, "$1$2$3.js$2")
+    if (rewritten !== text) writeFileSync(file, rewritten)
+  }
+}
+
 const requiredFields: (keyof PackageJson)[] = ["name", "version", "description"]
 const missingRequired = requiredFields.filter((field) => !packageJson[field])
 if (missingRequired.length > 0) {
@@ -227,6 +240,7 @@ if (tscResult.status !== 0) {
   }
   console.warn("Warning: TypeScript declaration generation failed")
 } else {
+  rewriteTemplateModuleSpecifiers(distDir)
   console.log("TypeScript declarations generated")
 }
 
