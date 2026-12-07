@@ -106,6 +106,14 @@ bun --preload opentui-ember/preload app.gts
 node --experimental-ffi --import opentui-ember/node-loader app.gts
 ```
 
+> **Use `.gts` / `.gjs` for any module with decorators, not only components.**
+> The Node loader compiles only `.gjs` and `.gts` files. Plain `.ts` files go through Node's built-in type stripping, which removes type annotations but does not compile anything else, and plain `.js` files run as is. In a `.ts` or `.js` file, these fail at runtime even though `ember-tsc` accepts them:
+>
+> - decorators such as `@tracked`, `@cached` and `@service` (Node reports `SyntaxError: Invalid or unexpected token`)
+> - TypeScript syntax that Node cannot simply erase, such as constructor parameter properties (`constructor(readonly store: Store)`), `enum` and `namespace` (Node reports `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`)
+>
+> So a tracked state class such as a store needs a `.gts` (or `.gjs`) file even when it has no `<template>`. Modules with only type annotations can stay `.ts`. Bun compiles decorators in `.ts` files itself, so code that runs under Bun can still fail under Node.
+
 **Bundling with `Bun.build`:**
 
 ```ts
