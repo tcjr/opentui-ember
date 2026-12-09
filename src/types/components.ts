@@ -14,12 +14,12 @@ import type {
   SliderRenderable,
   TabSelectRenderable,
   TextareaRenderable,
-  TextRenderable,
   TimeToFirstDrawRenderable,
   VideoRenderable,
 } from "@opentui/core"
 import type {
   BoldSpanRenderable,
+  EmberTextRenderable,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
@@ -72,7 +72,8 @@ export type OpenTUIEmberComponent<
 > = ComponentLike<RenderableComponentSignature<TArgs, TRenderable, TBlocks>>
 
 export type BoxSignature = RenderableComponentSignature<BoxProps, BoxRenderable, { default: [] }>
-export type TextSignature = RenderableComponentSignature<TextProps, TextRenderable, { default: [] }>
+// Uses EmberTextRenderable instead of TextRenderable because `<Text>` handles HTML/CSS-style `@whiteSpace` collapsing.
+export type TextSignature = RenderableComponentSignature<TextProps, EmberTextRenderable, { default: [] }>
 export type CodeSignature = RenderableComponentSignature<CodeProps, CodeRenderable, {}>
 export type DiffSignature = RenderableComponentSignature<DiffProps, DiffRenderable, {}>
 export type MarkdownSignature = RenderableComponentSignature<MarkdownProps, MarkdownRenderable, {}>

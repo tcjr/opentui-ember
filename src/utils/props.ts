@@ -56,6 +56,7 @@ const STRING_ATTRS = new Set([
   "selectionFg",
   "font",
   "wrapMode",
+  "whiteSpace",
   "titleAlignment",
 ])
 

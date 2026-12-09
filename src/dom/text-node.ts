@@ -23,13 +23,6 @@ export function isTextContainerRenderable(
   return renderable instanceof TextRenderable || isTextNodeRenderable(renderable)
 }
 
-export function normalizeTemplateText(value: string): string {
-  if (/^\s*\n\s*$/.test(value)) {
-    return ""
-  }
-  return value.replace(/^[ \t]*\n[ \t]*/, "").replace(/[ \t]*\n[ \t]*$/, "")
-}
-
 export interface TextNodeParentHost {
   readonly renderable: BaseRenderable | null
   mountChildRenderable(childNode: OpenTUINode): void
@@ -40,7 +33,6 @@ export class OpenTUITextNode extends OpenTUINode {
   public readonly nodeName = "#text"
 
   private _data: string
-  private _isDynamicUpdate = false
   private _hasBeenMounted = false
   private _renderable: EmberTextNode | null = null
 
@@ -73,7 +65,7 @@ export class OpenTUITextNode extends OpenTUINode {
   }
 
   public set data(value: string) {
-    this.setData(value, true)
+    this.setData(value)
   }
 
   public get nodeValue(): string {
@@ -81,7 +73,7 @@ export class OpenTUITextNode extends OpenTUINode {
   }
 
   public set nodeValue(value: string | null) {
-    this.setData(value ?? "", true)
+    this.setData(value ?? "")
   }
 
   public get textContent(): string {
@@ -89,29 +81,21 @@ export class OpenTUITextNode extends OpenTUINode {
   }
 
   public set textContent(value: string) {
-    this.setData(value ?? "", true)
-  }
-
-  public getRenderedText(): string {
-    return this._isDynamicUpdate ? this._data : normalizeTemplateText(this._data)
+    this.setData(value ?? "")
   }
 
   public ensureRenderable(): EmberTextNode | null {
-    const rendered = this.getRenderedText()
     if (!this._renderable) {
-      if (rendered === "") {
+      if (this._data === "") {
         return null
       }
-      this._renderable = EmberTextNode.fromString(rendered, { id: getNextId("text-node") })
+      this._renderable = EmberTextNode.fromString(this._data, { id: getNextId("text-node") })
     }
     return this._renderable
   }
 
-  private setData(value: string, isDynamic: boolean): void {
+  private setData(value: string): void {
     this._data = String(value)
-    if (isDynamic) {
-      this._isDynamicUpdate = true
-    }
 
     const parent = this.parentNode as (OpenTUINode & Partial<TextNodeParentHost>) | null
     const parentRenderable = parent?.renderable
@@ -126,10 +110,9 @@ export class OpenTUITextNode extends OpenTUINode {
       return
     }
 
-    const rendered = this.getRenderedText()
     if (this._renderable) {
-      this._renderable.replace(rendered, 0)
-    } else if (rendered !== "" && typeof parent.mountChildRenderable === "function") {
+      this._renderable.replace(this._data, 0)
+    } else if (this._data !== "" && typeof parent.mountChildRenderable === "function") {
       parent.mountChildRenderable(this)
     }
   }
