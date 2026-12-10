@@ -1,6 +1,11 @@
-# Releasing `opentui-ember`
+# Releasing `opentui-ember` and `create-opentui-ember`
 
-This document describes the step-by-step workflow for publishing a new version of `opentui-ember` to npm.
+This repository publishes two independent npm packages:
+
+- `opentui-ember` — root package (`package.json`)
+- `create-opentui-ember` — CLI scaffolder (`packages/create-opentui-ember/package.json`), invoked via `pnpm create opentui-ember`
+
+This document describes the step-by-step workflow for publishing both packages to npm.
 
 ## When to Bump the Version
 
@@ -32,9 +37,9 @@ Once the package reaches `1.0.0`, breaking changes bump **major**, backwards-com
 ## Prerequisites
 
 - **Bun >= 1.3.14** (pinned at `1.4.1`) and **Node.js >= 26.4.0** (pinned in `.node-version`).
-- Logged into npm with publish access to `opentui-ember` (`npm whoami` to verify, `npm login` if needed).
+- Logged into npm with publish access to `opentui-ember` and `create-opentui-ember` (`npm whoami` to verify, `npm login` if needed).
 
-## Step-by-Step Release Checklist
+## Releasing `opentui-ember`
 
 ### 1. Make, verify, and commit your changes (without bumping the version)
 
@@ -48,6 +53,7 @@ bun run typecheck
 bun run test
 bun run test:js:node
 bun run test:dist --skip-build
+bun run test:create
 ```
 
 Commit your changes and push them to `main`, and make sure GitHub CI is green.
@@ -117,6 +123,90 @@ Optionally create a GitHub Release with auto-generated notes (replace `vX.Y.Z` w
 
 ```bash
 gh release create vX.Y.Z --generate-notes
+```
+
+> **Note for `0.x` minor or `1.0+` major releases:** After publishing a new minor/major version of `opentui-ember`, update `"opentui-ember"` in `packages/create-opentui-ember/template/package.json` and publish a new version of `create-opentui-ember` so newly scaffolded apps install the latest release.
+
+## Releasing `create-opentui-ember`
+
+`pnpm create opentui-ember` (as well as `npm create` / `yarn create`) resolves the separate `create-opentui-ember` package from npm. Publishing from the repository root only publishes `opentui-ember`; `create-opentui-ember` must be published from `packages/create-opentui-ember`.
+
+### 1. Verify the template and run checks
+
+From the repository root, confirm that `"opentui-ember"` in `packages/create-opentui-ember/template/package.json` targets the current published version of `opentui-ember`, then run formatting, linting, and tests:
+
+```bash
+bun run fmt:check
+bun run lint:ci
+bun run test:create
+```
+
+You can also test the CLI locally from any outside directory before publishing:
+
+```bash
+node /path/to/opentui-ember/packages/create-opentui-ember/bin/create-opentui-ember.js my-tui-app
+```
+
+Commit and push any template or CLI changes to `main` first.
+
+### 2. Start from a clean, up-to-date `main`
+
+```bash
+git checkout main
+git pull
+git status       # should report a clean working tree
+npm whoami       # confirm you are logged into npm
+```
+
+### 3. Bump the version (subsequent releases only)
+
+- **First publish (`0.1.0`):** Skip bumping—`packages/create-opentui-ember/package.json` is already at `0.1.0`.
+- **Subsequent releases:** Bump `"version"` in `packages/create-opentui-ember/package.json` without creating a root-style `vX.Y.Z` tag, then commit and tag with a package-prefixed tag so tags do not collide with `opentui-ember`:
+
+  ```bash
+  cd packages/create-opentui-ember
+  npm version patch --no-git-tag-version   # or minor
+  cd ../..
+  git add packages/create-opentui-ember/package.json
+  git commit -m "create-opentui-ember@X.Y.Z"
+  git tag create-opentui-ember@X.Y.Z
+  ```
+
+### 4. Inspect the package tarball (dry run)
+
+```bash
+cd packages/create-opentui-ember
+npm run pack:check
+```
+
+Confirm the tarball contains `bin/`, `src/`, `template/`, `README.md`, `LICENSE`, and `package.json` (and nothing unintended).
+
+### 5. Publish to npm
+
+```bash
+npm publish
+```
+
+`"publishConfig": { "access": "public" }` is already set in `packages/create-opentui-ember/package.json`. Complete the 2FA/OTP prompt if enabled.
+
+### 6. Push commit and tag (if created)
+
+For the first publish (if you want a tag for `0.1.0`), tag `HEAD` with `git tag create-opentui-ember@0.1.0`. Then push:
+
+```bash
+git push --follow-tags
+```
+
+### 7. Verify on npm
+
+```bash
+npm view create-opentui-ember version
+```
+
+And smoke-test from a temporary directory outside this repo:
+
+```bash
+pnpm create opentui-ember my-tui-app
 ```
 
 ## Tips & Common Gotchas
