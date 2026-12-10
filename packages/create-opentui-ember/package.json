@@ -1,6 +1,6 @@
 {
   "name": "create-opentui-ember",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Create a new OpenTUI + Ember (.gts) terminal app",
   "keywords": [
     "opentui",
