@@ -36,11 +36,11 @@ import {
   SliderRenderable,
   TabSelectRenderable,
   TextareaRenderable,
-  TextRenderable,
   VideoRenderable,
 } from "@opentui/core"
 import {
   BoldSpanRenderable,
+  EmberTextRenderable,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
@@ -51,7 +51,8 @@ import { createRenderableComponent } from "./create-renderable-component.js"
 
 // core layout & widget renderables
 export const Box = createRenderableComponent(BoxRenderable) as unknown as ComponentLike<BoxSignature>
-export const Text = createRenderableComponent(TextRenderable) as unknown as ComponentLike<TextSignature>
+// Uses EmberTextRenderable instead of TextRenderable to apply HTML/CSS-style @whiteSpace collapsing on template text.
+export const Text = createRenderableComponent(EmberTextRenderable) as unknown as ComponentLike<TextSignature>
 export const Code = createRenderableComponent(CodeRenderable) as unknown as ComponentLike<CodeSignature>
 export const Diff = createRenderableComponent(DiffRenderable) as unknown as ComponentLike<DiffSignature>
 export const Markdown = createRenderableComponent(MarkdownRenderable) as unknown as ComponentLike<MarkdownSignature>

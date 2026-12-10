@@ -262,7 +262,7 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
         return Array.from({ length: this.renderer.height + 1 }, (_, line) => `line ${line}`).join("\n")
       }
       <template>
-        <Text>{{this.lines}}</Text>
+        <Text @whiteSpace="pre">{{this.lines}}</Text>
       </template>
     }
 
@@ -294,7 +294,7 @@ describe("Ember createScrollbackWriter and writeEmberToScrollback", () => {
     }
     class SecondLine extends Component {
       <template>
-        <Text> located</Text>
+        <Text @whiteSpace="pre-wrap"> located</Text>
       </template>
     }
 

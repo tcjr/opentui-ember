@@ -148,9 +148,10 @@ export class PositiveExample extends Component {
       {{on "size-change" this.handleSizeChange}}
       {{on "custom-evt" this.handleCustom}}
     >
-      <Text>
+      <Text @whiteSpace="normal">
         <B>Bold</B> <Span @fg="red">Red</Span> <Br /> <A @href="https://example.com">Link</A>
       </Text>
+      <Text @whiteSpace="pre">Preformatted</Text>
       <Input
         @focused={{true}}
         {{on "input" this.handleInput}}
@@ -248,6 +249,9 @@ export class NegativeExpected extends Component {
 
     {{! @glint-expect-error: unknown arg on Box }}
     <Box @unknownProp="nope" />
+
+    {{! @glint-expect-error: whiteSpace must be a valid WhiteSpaceMode }}
+    <Text @whiteSpace="invalid">Nope</Text>
 
     {{! @glint-expect-error: A requires @href }}
     <A>Missing href</A>

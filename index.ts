@@ -15,15 +15,18 @@ export {
 } from "./src/runtime/index.js"
 export { testRender, type EmberTestRendererSetup } from "./src/testing.js"
 
-// Renderables backing the text modifier components
+// Renderables backing the text and text modifier components
 export {
   BoldSpanRenderable,
+  EmberTextRenderable,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkRenderable,
   SpanRenderable,
   UnderlineSpanRenderable,
+  type EmberTextOptions,
   type LinkOptions,
+  type WhiteSpaceMode,
 } from "./src/renderables/index.js"
 
 // Components & internal modifiers

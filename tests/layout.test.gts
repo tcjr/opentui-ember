@@ -70,6 +70,7 @@ describe("Ember Renderer | Layout & Text Parity Tests", () => {
               <B>Bold</B> <Strong>Strong</Strong> <I>Italic</I> <Em>Em</Em> <U>Under</U> <Span @fg="red">Red</Span>
             </Text>
             <Text>{{this.dynamicText}}</Text>
+            <Text @whiteSpace="pre">{{this.dynamicText}}</Text>
           </Box>
         </template>
       }
@@ -85,8 +86,9 @@ describe("Ember Renderer | Layout & Text Parity Tests", () => {
       expect(lines[1]).toBe("Line 1")
       expect(lines[2]).toBe("Line 2")
       expect(lines[3]).toBe("Bold Strong Italic Em Under Red")
-      expect(lines[4]).toBe("Dyn 1")
-      expect(lines[5]).toBe("Dyn 2")
+      expect(lines[4]).toBe("Dyn 1 Dyn 2")
+      expect(lines[5]).toBe("Dyn 1")
+      expect(lines[6]).toBe("Dyn 2")
     })
 
     it("preserves inline spaces and inherits <A @href> links through nested modifiers", async () => {

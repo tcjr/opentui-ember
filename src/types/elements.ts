@@ -29,7 +29,6 @@ import type {
   TextareaRenderable,
   TextNodeOptions,
   TextNodeRenderable,
-  TextOptions,
   TextRenderable,
   TimeToFirstDrawOptions,
   TimeToFirstDrawRenderable,
@@ -38,6 +37,8 @@ import type {
 } from "@opentui/core"
 import type {
   BoldSpanRenderable,
+  EmberTextOptions,
+  EmberTextRenderable,
   ItalicSpanRenderable,
   LineBreakRenderable,
   LinkOptions,
@@ -175,7 +176,9 @@ export type ComponentProps<TOptions, TRenderable extends BaseRenderable> = OmitE
   style?: Partial<Omit<OmitEventProps<TOptions>, GetNonStyledProperties<RenderableConstructor<TRenderable>>>>
 } & ElementProps<TRenderable>
 
-export type TextProps = ComponentProps<TextOptions, TextRenderable>
+// Uses EmberTextOptions/EmberTextRenderable instead of TextOptions/TextRenderable to expose the `@whiteSpace` prop
+// that implements HTML/CSS-style template whitespace collapsing on `<Text>`.
+export type TextProps = ComponentProps<EmberTextOptions, EmberTextRenderable>
 
 export type SpanProps = ComponentProps<TextNodeOptions, TextNodeRenderable>
 

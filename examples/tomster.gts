@@ -55,7 +55,7 @@ export default class TomsterTemplate extends Component {
 
 	<template>
 		<Text  @fg="red">Ember Tomster ASCII Art</Text>
-		<Text @fg="yellow">{{this.tomsterAscii}}</Text>
+		<Text @fg="yellow" @whiteSpace="pre">{{this.tomsterAscii}}</Text>
 	</template>
 }
 

@@ -494,7 +494,7 @@ describe("Milestone 2: opentui-ember DOM facade, props, and runtime", () => {
       dynText.nodeValue = "oops"
     }).toThrow(/Text must be created inside of a <Text> component/)
 
-    // 4. Formatted multi-line <Box> ignores whitespace-only nodes; <Text> preserves inline spaces, <Br>, and dynamic \n
+    // 4. Formatted multi-line <Box> ignores whitespace-only nodes; <Text> collapses whitespace by default and preserves \n with <Br /> or @whiteSpace="pre"
     class TextSemanticsComp extends Component {
       dynamicLine = "Dynamic A\nDynamic B"
       static {
@@ -511,6 +511,7 @@ describe("Milestone 2: opentui-ember DOM facade, props, and runtime", () => {
                 Line 2
               </Text>
               <Text>{{this.dynamicLine}}</Text>
+              <Text @whiteSpace="pre">{{this.dynamicLine}}</Text>
             </Box>
             `,
             { strictMode: true, scope: () => ({ Box, Text, B, I, Br }) },
@@ -528,8 +529,9 @@ describe("Milestone 2: opentui-ember DOM facade, props, and runtime", () => {
     expect(lines[0]).toBe("Bold and Italic")
     expect(lines[1]).toBe("Line 1")
     expect(lines[2]).toBe("Line 2")
-    expect(lines[3]).toBe("Dynamic A")
-    expect(lines[4]).toBe("Dynamic B")
+    expect(lines[3]).toBe("Dynamic A Dynamic B")
+    expect(lines[4]).toBe("Dynamic A")
+    expect(lines[5]).toBe("Dynamic B")
   })
 
   test("resets removed style keys and removed props to undefined, supports {{on}} and ref", async () => {
