@@ -1,0 +1,45 @@
+{
+  "name": "create-opentui-ember",
+  "version": "0.1.0",
+  "description": "Create a new OpenTUI + Ember (.gts) terminal app",
+  "keywords": [
+    "opentui",
+    "ember",
+    "glimmer",
+    "tui",
+    "cli",
+    "create-app",
+    "scaffold"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tcjr/opentui-ember.git",
+    "directory": "packages/create-opentui-ember"
+  },
+  "homepage": "https://github.com/tcjr/opentui-ember/tree/main/packages/create-opentui-ember#readme",
+  "bugs": {
+    "url": "https://github.com/tcjr/opentui-ember/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "bin": {
+    "create-opentui-ember": "./bin/create-opentui-ember.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "template",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "pack:check": "npm pack --dry-run"
+  }
+}

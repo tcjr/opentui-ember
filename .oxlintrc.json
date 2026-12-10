@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "import"],
-  "ignorePatterns": ["dist/**", ".node-test/**", ".node-test-local/**"],
+  "ignorePatterns": ["dist/**", ".node-test/**", ".node-test-local/**", "packages/create-opentui-ember/template/**"],
   "categories": {
     "correctness": "off",
     "suspicious": "off",

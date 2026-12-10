@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["ember-source/types", "node"],
+    "experimentalDecorators": true,
+    "verbatimModuleSyntax": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "glint": {
+    "environment": ["ember-template-imports"]
+  },
+  "include": ["src", "test"]
+}
