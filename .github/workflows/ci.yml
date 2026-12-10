@@ -45,3 +45,6 @@ jobs:
 
       - name: Test packed consumer
         run: bun run test:dist --skip-build
+
+      - name: Test create-opentui-ember
+        run: bun run test:create

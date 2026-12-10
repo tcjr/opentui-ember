@@ -23,5 +23,12 @@
   "glint": {
     "environment": ["ember-template-imports"]
   },
-  "exclude": ["dist", "node_modules", ".node-test", ".node-test-local", "scripts/bun-test-node.ts"]
+  "exclude": [
+    "dist",
+    "node_modules",
+    ".node-test",
+    ".node-test-local",
+    "scripts/bun-test-node.ts",
+    "packages/create-opentui-ember"
+  ]
 }

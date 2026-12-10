@@ -4,6 +4,16 @@ Modern Ember.js (`.gjs` / `.gts`) renderer for [OpenTUI](https://github.com/anom
 
 Author terminal UIs with Glimmer single-file `<template>` components, `@tracked` / `@cached` autotracking, `@glimmer/component`, `@ember/modifier`, and full template-aware TypeScript checking via `@glint/ember-tsc`, running headlessly in both **Bun** and **Node.js 26+**.
 
+## Quick Start
+
+Scaffold a new Node.js 26+ / pnpm app with [`create-opentui-ember`](./packages/create-opentui-ember/):
+
+```bash
+pnpm create opentui-ember my-app
+cd my-app
+pnpm start
+```
+
 ## Installation
 
 ```bash

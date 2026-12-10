@@ -3,5 +3,5 @@
   "semi": false,
   "printWidth": 120,
   "sortPackageJson": false,
-  "ignorePatterns": ["dist/**", ".node-test/**", ".node-test-local/**"]
+  "ignorePatterns": ["dist/**", ".node-test/**", ".node-test-local/**", "packages/create-opentui-ember/template/**"]
 }
