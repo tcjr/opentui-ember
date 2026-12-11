@@ -106,7 +106,6 @@
   "devDependencies": {
     "@glint/ember-tsc": "^1.14.4",
     "@glint/template": "^1.11.1",
-    "@types/babel__core": "7.20.5",
     "@types/bun": "1.4.1",
     "@types/node": "^24.0.0",
     "ember-source": "^7.5.0",
@@ -115,11 +114,11 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@babel/core": "7.29.7",
-    "@babel/plugin-proposal-decorators": "7.29.7",
-    "@babel/plugin-transform-class-properties": "7.29.7",
-    "@babel/plugin-transform-class-static-block": "7.29.7",
-    "@babel/preset-typescript": "7.27.1",
+    "@babel/core": "8.1.5",
+    "@babel/plugin-proposal-decorators": "8.1.5",
+    "@babel/plugin-transform-class-properties": "8.1.5",
+    "@babel/plugin-transform-class-static-block": "8.1.5",
+    "@babel/preset-typescript": "8.1.5",
     "@glimmer/component": "^2.2.1",
     "@opentui/core": "^0.9.13",
     "babel-plugin-ember-template-compilation": "^4.0.2",

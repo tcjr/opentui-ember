@@ -127,7 +127,7 @@ Ember `.gjs`/`.gts` files require three transformations before JavaScript engine
 All of this lives in `scripts/ember-transform.ts`:
 
 - **Virtual specifier map (`getEmberVirtualImportMap`, lines 44-97):** Dynamically reads `ember-source/package.json`'s `"ember-addon"."renamed-modules"` table (with a hardcoded fallback map) so `@ember/*` and `@glimmer/*` imports resolve directly to `ember-source/@ember/.../index.js` without needing Embroider or ember-cli's AMD loader.
-- **Two-pass TypeScript handling (`prepareSourceAndBabelOptions`, lines 200-268):** For `.ts`/`.gts` files, Babel runs with `passPerPreset: true`: Pass 1 runs `babel-plugin-ember-template-compilation` + `recordCastCalls` (so TS-erased type casts in `import()`/`require()` aren't mistakenly rewritten) + `@babel/preset-typescript` (`allowDeclareFields: true`), and Pass 2 runs `@babel/plugin-proposal-decorators` (`{ legacy: true }`), `@babel/plugin-transform-class-static-block`, `@babel/plugin-transform-class-properties`, and `emberImportResolver`.
+- **Two-pass TypeScript handling (`prepareSourceAndBabelOptions`, lines 200-268):** For `.ts`/`.gts` files, Babel runs with `passPerPreset: true`: Pass 1 runs `babel-plugin-ember-template-compilation` + `recordCastCalls` (so TS-erased type casts in `import()`/`require()` aren't mistakenly rewritten) + `@babel/preset-typescript` (`ignoreExtensions: true`), and Pass 2 runs `@babel/plugin-proposal-decorators` (`{ version: "legacy" }`), `@babel/plugin-transform-class-static-block`, `@babel/plugin-transform-class-properties`, and `emberImportResolver`.
 
 ```mermaid
 flowchart LR

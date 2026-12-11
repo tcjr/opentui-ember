@@ -1,12 +1,17 @@
 import * as babel from "@babel/core"
-import { transformAsync, transformSync, types, type NodePath, type PluginItem, type PluginObj } from "@babel/core"
-// @ts-expect-error - Types not important.
+import {
+  transformAsync,
+  transformSync,
+  types,
+  type InputOptions,
+  type NodePath,
+  type PluginItem,
+  type PluginObject,
+  type PresetItem,
+} from "@babel/core"
 import decoratorsPlugin from "@babel/plugin-proposal-decorators"
-// @ts-expect-error - Types not important.
 import classPropertiesPlugin from "@babel/plugin-transform-class-properties"
-// @ts-expect-error - Types not important.
 import classStaticBlockPlugin from "@babel/plugin-transform-class-static-block"
-// @ts-expect-error - Types not important.
 import tsPreset from "@babel/preset-typescript"
 import emberTemplateCompilation from "babel-plugin-ember-template-compilation/browser"
 import { Preprocessor } from "content-tag"
@@ -156,7 +161,7 @@ function isModuleCall(path: NodePath<types.CallExpression>): boolean {
   )
 }
 
-function recordCastCalls(castCalls: WeakSet<types.CallExpression>): PluginObj {
+function recordCastCalls(castCalls: WeakSet<types.Node>): PluginObject {
   // Leave a call alone whose argument was not a plain string before TypeScript erased its cast.
   return {
     visitor: {
@@ -165,14 +170,16 @@ function recordCastCalls(castCalls: WeakSet<types.CallExpression>): PluginObj {
           castCalls.add(path.node)
         }
       },
+      ImportExpression(path: NodePath<types.ImportExpression>) {
+        if (!path.get("source").isStringLiteral()) {
+          castCalls.add(path.node)
+        }
+      },
     },
   }
 }
 
-function emberImportResolver(
-  options: TransformEmberSourceOptions,
-  castCalls?: WeakSet<types.CallExpression>,
-): PluginObj {
+function emberImportResolver(options: TransformEmberSourceOptions, castCalls?: WeakSet<types.Node>): PluginObject {
   const rewrite = (source: NodePath<any> | NodePath<any>[] | undefined) => {
     if (Array.isArray(source) || !source?.isStringLiteral()) return
     const raw = source.node.value
@@ -189,10 +196,13 @@ function emberImportResolver(
     CallExpression(path: NodePath<types.CallExpression>) {
       if (!castCalls?.has(path.node) && isModuleCall(path)) rewrite(path.get("arguments")[0])
     },
+    ImportExpression(path: NodePath<types.ImportExpression>) {
+      if (!castCalls?.has(path.node)) rewrite(path.get("source"))
+    },
   }
   return {
     visitor: {
-      Program: { exit: (program) => program.traverse(visitor) },
+      Program: { exit: (program: NodePath<types.Program>) => program.traverse(visitor) },
     },
   }
 }
@@ -201,7 +211,7 @@ function prepareSourceAndBabelOptions(
   code: string,
   options: TransformEmberSourceOptions,
   templatePlugin: unknown,
-): { source: string; babelOptions: babel.TransformOptions } {
+): { source: string; babelOptions: InputOptions } {
   const filename = stripQueryAndHash(options.filename)
   const isGlimmerScript = gjsGtsPattern.test(filename)
 
@@ -216,39 +226,37 @@ function prepareSourceAndBabelOptions(
   const shouldResolveImports = Boolean(options.resolvePath || options.resolveEmberImports !== false)
 
   const plugins: PluginItem[] = []
-  const presets: PluginItem[] = []
+  const presets: PresetItem[] = []
 
   if (isTypeScript) {
-    const castCalls = shouldResolveImports ? new WeakSet<types.CallExpression>() : undefined
+    const castCalls = shouldResolveImports ? new WeakSet<types.Node>() : undefined
     if (isGlimmerScript || /@ember\/template-compil/.test(source)) {
-      plugins.push(() => templatePlugin as PluginObj)
+      plugins.push(() => templatePlugin as PluginObject)
     }
     if (castCalls) {
-      plugins.push(recordCastCalls(castCalls))
+      plugins.push(() => recordCastCalls(castCalls))
     }
 
     const pass2Plugins: PluginItem[] = [
-      [decoratorsPlugin, { legacy: true }],
-      [classStaticBlockPlugin],
-      [classPropertiesPlugin],
+      [decoratorsPlugin, { version: "legacy" }],
+      classStaticBlockPlugin,
+      classPropertiesPlugin,
     ]
     if (shouldResolveImports) {
-      pass2Plugins.push(emberImportResolver(options, castCalls))
+      pass2Plugins.push(() => emberImportResolver(options, castCalls))
     }
 
-    presets.push([tsPreset, { allExtensions: true, isTSX: false, allowDeclareFields: true }], {
-      plugins: pass2Plugins,
-    } as PluginItem)
+    presets.push([tsPreset, { ignoreExtensions: true }], () => ({ plugins: pass2Plugins }))
   } else {
     if (!inNodeModules) {
       if (isGlimmerScript || /@ember\/template-compil/.test(source)) {
-        plugins.push(() => templatePlugin as PluginObj)
+        plugins.push(() => templatePlugin as PluginObject)
       }
-      plugins.push([decoratorsPlugin, { legacy: true }], [classStaticBlockPlugin], [classPropertiesPlugin])
+      plugins.push([decoratorsPlugin, { version: "legacy" }], classStaticBlockPlugin, classPropertiesPlugin)
     }
 
     if (shouldResolveImports) {
-      plugins.push(emberImportResolver(options))
+      plugins.push(() => emberImportResolver(options))
     }
   }
 
