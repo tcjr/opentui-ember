@@ -312,6 +312,19 @@ export class OpenTUIElement<T extends BaseRenderable | null = BaseRenderable | n
     this.textContent = String(value)
   }
 
+  /**
+   * DOM `replaceChildren()`. ember-source >= 7.5 calls this to clear a
+   * `renderComponent` target before its first render.
+   */
+  public replaceChildren(...nodes: Array<OpenTUINode | string>): void {
+    while (this.lastChild) {
+      this.removeChild(this.lastChild)
+    }
+    for (const node of nodes) {
+      this.appendChild(typeof node === "string" ? this.ownerDocument.createTextNode(node) : node)
+    }
+  }
+
   public get textContent(): string {
     let out = ""
     for (const child of this._childNodes) {
