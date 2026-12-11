@@ -100,7 +100,7 @@ npm publish
 
 - npm automatically runs `prepack` (`bun run build --ci`) before uploading.
 - `"publishConfig": { "access": "public" }` is already set in `package.json`.
-- If 2FA is enabled on your npm account, complete the OTP/auth prompt when asked.
+- If 2FA is enabled on your npm account, complete the OTP/auth prompt when asked. See [Two-factor authentication](#two-factor-authentication-2fa) below.
 
 ### 6. Push the release commit and tag to GitHub
 
@@ -123,8 +123,10 @@ npm view opentui-ember version
 Optionally create a GitHub Release with auto-generated notes (replace `vX.Y.Z` with your new tag):
 
 ```bash
-gh release create vX.Y.Z --generate-notes
+gh release create vX.Y.Z --generate-notes --notes-start-tag vPREVIOUS
 ```
+
+`--notes-start-tag` keeps GitHub from starting the notes at a more recent `create-opentui-ember@…` tag.
 
 ### 8. Update the `create-opentui-ember` template (if needed)
 
@@ -184,8 +186,10 @@ npm whoami       # confirm you are logged into npm
   cd ../..
   git add packages/create-opentui-ember/package.json
   git commit -m "create-opentui-ember@X.Y.Z"
-  git tag create-opentui-ember@X.Y.Z
+  git tag -a create-opentui-ember@X.Y.Z -m "create-opentui-ember@X.Y.Z"
   ```
+
+  Use an annotated tag (`-a`): `git push --follow-tags` only pushes annotated tags, so a lightweight tag would silently stay local.
 
 ### 4. Inspect the package tarball (dry run)
 
@@ -202,14 +206,23 @@ Confirm the tarball contains `bin/`, `src/`, `template/`, `README.md`, `LICENSE`
 npm publish
 ```
 
-`"publishConfig": { "access": "public" }` is already set in `packages/create-opentui-ember/package.json`. Complete the 2FA/OTP prompt if enabled.
+`"publishConfig": { "access": "public" }` is already set in `packages/create-opentui-ember/package.json`. Complete the 2FA/OTP prompt if enabled (see [Two-factor authentication](#two-factor-authentication-2fa)).
 
 ### 6. Push commit and tag (if created)
 
-For the first publish (if you want a tag for `0.1.0`), tag `HEAD` with `git tag create-opentui-ember@0.1.0`. Then push:
+For the first publish (if you want a tag for `0.1.0`), tag `HEAD` with `git tag -a create-opentui-ember@0.1.0 -m "create-opentui-ember@0.1.0"`. Then push:
 
 ```bash
 git push --follow-tags
+```
+
+Confirm the tag reached GitHub with `git ls-remote --tags origin`. If it is missing (for example, it was created as a lightweight tag), push it by name: `git push origin create-opentui-ember@X.Y.Z`.
+
+Optionally create a GitHub Release. Pass `--notes-start-tag` so the notes start from the previous `create-opentui-ember` tag rather than the most recent `vX.Y.Z` tag, and `--latest=false` so the `opentui-ember` release stays marked as latest:
+
+```bash
+gh release create create-opentui-ember@X.Y.Z --generate-notes \
+  --notes-start-tag create-opentui-ember@PREVIOUS --latest=false
 ```
 
 ### 7. Verify on npm
@@ -223,6 +236,15 @@ And smoke-test from a temporary directory outside this repo:
 ```bash
 pnpm create opentui-ember my-tui-app
 ```
+
+## Two-factor authentication (2FA)
+
+With 2FA enabled, `npm publish` asks you to approve the publish in the browser (or enter an OTP):
+
+- **Run `npm publish` in a real, interactive terminal.** Without a TTY (for example, a command run by a tool or an editor integration), npm cannot wait for browser approval: it prints an auth URL and exits with `EOTP`. Approving that URL afterwards does not publish anything.
+- With an authenticator app, you can skip the browser flow: `npm publish --otp=123456`.
+- After you approve, the new version can take a minute or so to show up in `npm view` and longer on the npmjs.com package page (which is cached). Check the registry directly with `npm view <package> dist-tags --prefer-online`.
+- If a retry fails with `409 Conflict ... Cannot publish over previously staged version`, an earlier attempt is still being processed. Wait a minute and check `npm view <package> versions --prefer-online` before trying again or bumping the version.
 
 ## Tips & Common Gotchas
 

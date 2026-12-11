@@ -14,7 +14,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tcjr/opentui-ember.git",
+    "url": "git+https://github.com/tcjr/opentui-ember.git",
     "directory": "packages/create-opentui-ember"
   },
   "homepage": "https://github.com/tcjr/opentui-ember/tree/main/packages/create-opentui-ember#readme",
@@ -26,7 +26,7 @@
   },
   "type": "module",
   "bin": {
-    "create-opentui-ember": "./bin/create-opentui-ember.js"
+    "create-opentui-ember": "bin/create-opentui-ember.js"
   },
   "files": [
     "bin",
