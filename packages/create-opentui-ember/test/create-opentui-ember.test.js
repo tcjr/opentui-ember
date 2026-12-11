@@ -6,6 +6,7 @@ import path from "node:path"
 import { Writable } from "node:stream"
 import test from "node:test"
 import { runCli } from "../src/cli.js"
+import { checkTemplateDependencies, viewMatchingVersions } from "../scripts/check-template-deps.js"
 import { isSupportedNodeVersion, resolveTarget, validatePackageName } from "../src/validate.js"
 
 function createCaptureStream() {
@@ -219,4 +220,42 @@ test("CLI initializes a real git repository when --no-git is not passed", async 
       assert.equal(log.stdout.trim(), "Initial commit")
     }
   })
+})
+
+test("checkTemplateDependencies reports ranges with no published version", () => {
+  const published = { "opentui-ember": ["0.2.0"], "ember-source": ["7.5.0", "7.5.1"] }
+  const viewImpl = (name, range) => (range === "^0.3.0" ? [] : (published[name] ?? []))
+
+  assert.deepEqual(
+    checkTemplateDependencies(
+      { dependencies: { "opentui-ember": "^0.2.0" }, devDependencies: { "ember-source": "^7.5.0" } },
+      { viewImpl },
+    ),
+    [],
+  )
+
+  assert.deepEqual(checkTemplateDependencies({ dependencies: { "opentui-ember": "^0.3.0" } }, { viewImpl }), [
+    "opentui-ember@^0.3.0 matches no published version",
+  ])
+})
+
+test("viewMatchingVersions parses npm view output", () => {
+  const fake = (result) => () => ({ status: 0, stderr: "", ...result })
+
+  assert.deepEqual(viewMatchingVersions("a", "^1.0.0", { spawnSyncImpl: fake({ stdout: '"1.0.0"\n' }) }), ["1.0.0"])
+  assert.deepEqual(viewMatchingVersions("a", "^1.0.0", { spawnSyncImpl: fake({ stdout: '["1.0.0","1.1.0"]' }) }), [
+    "1.0.0",
+    "1.1.0",
+  ])
+  assert.deepEqual(viewMatchingVersions("a", "^9.0.0", { spawnSyncImpl: fake({ stdout: "" }) }), [])
+  assert.deepEqual(
+    viewMatchingVersions("a", "^9.0.0", {
+      spawnSyncImpl: fake({ status: 1, stdout: "", stderr: "npm error code ETARGET" }),
+    }),
+    [],
+  )
+  assert.throws(
+    () => viewMatchingVersions("a", "^1.0.0", { spawnSyncImpl: fake({ status: 1, stdout: "", stderr: "ECONNRESET" }) }),
+    /npm view a@\^1\.0\.0 failed/,
+  )
 })

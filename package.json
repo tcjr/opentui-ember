@@ -47,6 +47,7 @@
     "test:js:node": "bun scripts/test-node.ts",
     "test:dist": "bun scripts/test-packed-consumer.ts",
     "test:create": "node --test packages/create-opentui-ember/test/*.test.js",
+    "test:create:e2e": "bun scripts/test-create-e2e.ts",
     "example:node": "node --experimental-ffi --import opentui-ember/node-loader",
     "fmt": "oxfmt --write .",
     "fmt:check": "oxfmt --check .",
@@ -104,10 +105,9 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "@glint/ember-tsc": "^1.14.4",
-    "@glint/template": "^1.11.1",
-    "@types/babel__core": "7.20.5",
-    "@types/bun": "1.4.1",
+    "@glint/ember-tsc": "^1.14.6",
+    "@glint/template": "^1.11.2",
+    "@types/bun": "1.4.5",
     "@types/node": "^24.0.0",
     "ember-source": "^7.5.0",
     "oxfmt": "0.41.0",
@@ -115,13 +115,13 @@
     "typescript": "^5"
   },
   "dependencies": {
-    "@babel/core": "7.29.7",
-    "@babel/plugin-proposal-decorators": "7.29.7",
-    "@babel/plugin-transform-class-properties": "7.29.7",
-    "@babel/plugin-transform-class-static-block": "7.29.7",
-    "@babel/preset-typescript": "7.27.1",
+    "@babel/core": "8.1.7",
+    "@babel/plugin-proposal-decorators": "8.1.7",
+    "@babel/plugin-transform-class-properties": "8.1.5",
+    "@babel/plugin-transform-class-static-block": "8.1.5",
+    "@babel/preset-typescript": "8.1.5",
     "@glimmer/component": "^2.2.1",
-    "@opentui/core": "^0.9.13",
+    "@opentui/core": "^0.9.17",
     "babel-plugin-ember-template-compilation": "^4.0.2",
     "content-tag": "^4.3.0"
   },

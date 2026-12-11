@@ -40,6 +40,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "pack:check": "npm pack --dry-run"
+    "pack:check": "npm pack --dry-run",
+    "check:template-deps": "node scripts/check-template-deps.js",
+    "prepublishOnly": "node scripts/check-template-deps.js"
   }
 }
