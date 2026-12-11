@@ -17,11 +17,11 @@
     "@glimmer/component": "^2.2.1",
     "@opentui/core": "^0.9.17",
     "ember-source": "^7.5.0",
-    "opentui-ember": "^0.2.0"
+    "opentui-ember": "^0.3.0"
   },
   "devDependencies": {
-    "@glint/ember-tsc": "^1.14.4",
-    "@glint/template": "^1.11.1",
+    "@glint/ember-tsc": "^1.14.6",
+    "@glint/template": "^1.11.2",
     "@types/node": "^24.0.0",
     "prettier": "^3.10.2",
     "prettier-plugin-ember-template-tag": "^2.1.8",
