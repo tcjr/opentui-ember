@@ -54,6 +54,7 @@ bun run test
 bun run test:js:node
 bun run test:dist --skip-build
 bun run test:create
+bun run test:create:e2e --skip-build   # needs pnpm and python3
 ```
 
 Commit your changes and push them to `main`, and make sure GitHub CI is green.
@@ -125,7 +126,17 @@ Optionally create a GitHub Release with auto-generated notes (replace `vX.Y.Z` w
 gh release create vX.Y.Z --generate-notes
 ```
 
-> **Note for `0.x` minor or `1.0+` major releases:** After publishing a new minor/major version of `opentui-ember`, update `"opentui-ember"` in `packages/create-opentui-ember/template/package.json` and publish a new version of `create-opentui-ember` so newly scaffolded apps install the latest release.
+### 8. Update the `create-opentui-ember` template (if needed)
+
+New apps get whatever version matches the `"opentui-ember"` range in `packages/create-opentui-ember/template/package.json`. Do this step **after** `npm publish` succeeds, never before: the template must not point at an unpublished version. The `prepublishOnly` check in `create-opentui-ember` enforces this.
+
+| What you just released                                                    | Template change                            | Release `create-opentui-ember`? |
+| ------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------- |
+| Patch (`0.3.0` -> `0.3.1`)                                                | None: `^0.3.0` already covers `0.3.1`      | No                              |
+| Patch that the template code depends on (for example, a bug fix it needs) | Raise the floor: `^0.3.0` -> `^0.3.1`      | Yes                             |
+| `0.x` minor (`0.3.x` -> `0.4.0`) or `1.0+` major                          | Move to the new line: `^0.3.0` -> `^0.4.0` | Yes                             |
+
+When you update it, also bring the template's other shared dependencies (`@opentui/core`, `ember-source`, `@glimmer/component`, `@glint/*`) up to the ranges in the root `package.json`. Then run `bun run test:create:e2e` and follow [Releasing `create-opentui-ember`](#releasing-create-opentui-ember).
 
 ## Releasing `create-opentui-ember`
 
@@ -133,13 +144,17 @@ gh release create vX.Y.Z --generate-notes
 
 ### 1. Verify the template and run checks
 
-From the repository root, confirm that `"opentui-ember"` in `packages/create-opentui-ember/template/package.json` targets the current published version of `opentui-ember`, then run formatting, linting, and tests:
+From the repository root, confirm that `"opentui-ember"` in `packages/create-opentui-ember/template/package.json` targets the current published version of `opentui-ember` (see [step 8 above](#8-update-the-create-opentui-ember-template-if-needed)), then run formatting, linting, and tests:
 
 ```bash
 bun run fmt:check
 bun run lint:ci
 bun run test:create
+bun run test:create:e2e   # scaffolds a real app and runs install/test/typecheck/format:check/start
+(cd packages/create-opentui-ember && npm run check:template-deps)
 ```
+
+`test:create:e2e` runs the generated app against the local `opentui-ember` build. `check:template-deps` checks the npm registry: it fails if any range in the template's `package.json` matches no published version. It also runs automatically as `prepublishOnly`, so `npm publish` refuses to ship a template that new users could not install. **Always publish `opentui-ember` first**, then `create-opentui-ember`.
 
 You can also test the CLI locally from any outside directory before publishing:
 

@@ -47,6 +47,7 @@
     "test:js:node": "bun scripts/test-node.ts",
     "test:dist": "bun scripts/test-packed-consumer.ts",
     "test:create": "node --test packages/create-opentui-ember/test/*.test.js",
+    "test:create:e2e": "bun scripts/test-create-e2e.ts",
     "example:node": "node --experimental-ffi --import opentui-ember/node-loader",
     "fmt": "oxfmt --write .",
     "fmt:check": "oxfmt --check .",
