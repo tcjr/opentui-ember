@@ -1,8 +1,18 @@
 import { describe, expect, it } from "bun:test"
 import { spawnSync } from "node:child_process"
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs"
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs"
 import { tmpdir } from "node:os"
-import { dirname, join, resolve } from "node:path"
+import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const packageDir = resolve(dirname(fileURLToPath(import.meta.url)), "..")
@@ -36,11 +46,42 @@ function runBunScript(code: string, args: string[] = []) {
   }
 }
 
+/**
+ * This test loads the built `dist/index.bun.js`, not `src/`. Fail when that
+ * build is missing or older than any file under `src/`, so a stale build
+ * cannot run in place of the current source.
+ */
+function assertDistIsCurrent(): void {
+  const distEntry = join(packageDir, "dist/index.bun.js")
+  if (!existsSync(distEntry)) {
+    throw new Error(`Missing built dist/index.bun.js in ${packageDir}. Run "bun run build" before running this test.`)
+  }
+
+  const builtAt = statSync(distEntry).mtimeMs
+  const srcDir = join(packageDir, "src")
+  const newer = readdirSync(srcDir, { recursive: true, encoding: "utf8" })
+    .map((entry) => join(srcDir, entry))
+    .filter((file) => {
+      const stat = statSync(file)
+      return stat.isFile() && stat.mtimeMs > builtAt
+    })
+
+  if (newer.length > 0) {
+    const listed = newer
+      .slice(0, 5)
+      .map((file) => `  ${relative(packageDir, file)}`)
+      .join("\n")
+    const more = newer.length > 5 ? `\n  ...and ${newer.length - 5} more` : ""
+    throw new Error(
+      `dist/index.bun.js is stale: these files under src/ changed after the last build:\n${listed}${more}\n` +
+        `Run "bun run build" before running this test.`,
+    )
+  }
+}
+
 describe("ember runtime plugin support", () => {
   it("loads external .gts modules against host opentui-ember, @opentui/core, and @glimmer/* runtimes", () => {
-    if (!existsSync(join(packageDir, "dist/index.bun.js"))) {
-      throw new Error(`Missing built dist/index.bun.js in ${packageDir}. Run "bun run build" before running this test.`)
-    }
+    assertDistIsCurrent()
 
     const workRoot = mkdtempSync(join(tmpdir(), "ember-rps-ext-"))
     try {
