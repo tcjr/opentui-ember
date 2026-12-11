@@ -15,9 +15,9 @@
   },
   "dependencies": {
     "@glimmer/component": "^2.2.1",
-    "@opentui/core": "^0.9.13",
-    "ember-source": "^7.4.2",
-    "opentui-ember": "^0.2.0"
+    "@opentui/core": "^0.9.17",
+    "ember-source": "^7.5.0",
+    "opentui-ember": "^0.3.0"
   },
   "devDependencies": {
     "@glint/ember-tsc": "^1.14.4",
